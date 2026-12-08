@@ -146,3 +146,128 @@
 | B-FR09-SC-05 | apply 400 (C3) | `{"code":"SAVE10","total_amount":100000,"user_id":2}` + token | 400; khớp `ERROR` |
 | B-FR09-SC-06 | coupon-usage 200 | Tài khoản riêng: apply `VIP100` rồi `{"coupon_id":3}` | 200; khớp `USAGE_200` |
 | B-FR09-SC-07 | coupon-usage 401 | Không token, `{"coupon_id":3}` | 401; khớp `ERROR` |
+
+---
+
+## 5. Audit (Bước 3, human review)
+
+Cách làm: AI (Claude Code) đề xuất nhãn, lý do và bản sửa; sinh viên Trần Thanh An (23120017) duyệt, đổi nhãn nếu không đồng ý, và chịu trách nhiệm về bộ TC cuối cùng.
+
+Căn cứ:
+- README EShop FR-09 (C1–C5, công thức), SEC-02, SEC-05;
+- API spec 5.1;
+- quy ước O1–O6 của [A-FR02.md](A-FR02.md) mục 5.1, chỉnh cho coupon như dưới.
+
+### 5.1 Quy ước oracle cho FR-09
+
+| # | Quyết định | Căn cứ |
+|---|---|---|
+| **O1c** | **Từ chối do C1, C2, C3, C5 hoặc đầu vào sai** → mã **4xx**, body có `error`, **không** có `discount_amount` / `final_amount`. **Không chốt 400 hay 404**: bảng "quy ước mã status" ở đầu file là đề xuất của AI, không có trong đặc tả (O6). Khi chạy, mọi kỳ vọng "400" / "404" của C1, C2, C3, C5 được kiểm là **4xx** | FR-09 chỉ nói "tất cả phải thỏa mãn"; API spec 5.1 không liệt kê mã lỗi |
+| **O1c-auth** | **Thiếu / sai token (C4)** → **401** | SEC-02 "yêu cầu JWT Token hợp lệ". Theo ngữ nghĩa HTTP, thiếu xác thực là 401 Unauthorized. Đây là ngữ nghĩa chuẩn của giao thức, không phải mã do mã nguồn quyết định |
+| O2 | Thành công → 200, `discount_amount` và `final_amount` đúng công thức SRS | FR-09 "Công thức tính giảm giá" |
+| O5 | Chỉ kiểm qua `apply-coupon` / `coupon-usage`. `register`, `login`, `admin/coupons`, `cart` chỉ để chuẩn bị | README nhóm 8.1 |
+| O6 | Không dùng yêu cầu ngoài đặc tả làm oracle; ghi thành câu hỏi làm rõ | Như FR-02 |
+| O7 (mới) | `coupon-usage` **không có trong API spec**. Chỉ được kỳ vọng những gì **suy trực tiếp từ C5** ("số lần đã dùng < `max_uses_per_user`"). Hình dạng response của endpoint này không có oracle | Spec_Digest B.1, B11 |
+
+### 5.2 Nhãn từng TC
+
+`→` là bản sửa (hậu tố `r`). TC INVALID không có bản sửa thì bị loại.
+
+**Domain**
+
+| ID | Nhãn | Lý do | Bản sửa |
+|---|---|---|---|
+| D-01 | VALID | C1–C5 thỏa; công thức percent: 500.000 × 10 / 100 = 50.000 | — |
+| D-02 | VALID | Công thức fixed | — |
+| D-03 | VALID | Công thức fixed (VIP100) | — |
+| D-04 | VALID | C1 sai → 4xx (O1c) | — |
+| D-05 | VALID | Thiếu mã → không thỏa C1 → 4xx | — |
+| D-06 | VALID | Như D-05 | — |
+| D-07 | INVALID | "So khớp chính xác hoa/thường" là giả định: SRS không nói mã có phân biệt hoa/thường (O6) | Loại; câu hỏi Q3 |
+| D-08 | INVALID | Như D-07 (khoảng trắng có được cắt không) | Loại; Q3 |
+| D-09 | VALID | BVA C3: min − 1 → 4xx | — |
+| D-10 | VALID | BVA C3: **= min thỏa** (SRS `>=`) | — |
+| D-11 | VALID | min + 10; số chia hết nên không phụ thuộc cách làm tròn | — |
+| D-12 | VALID | BIGBUY = min | — |
+| D-13 | VALID | BIGBUY min − 1 | — |
+| D-14 | VALID | VIP100 = min | — |
+| D-15 | VALID | Tổng 0 < min → không thỏa C3 → 4xx | — |
+| D-16 | VALID | Tổng âm < min → 4xx | — |
+| D-17 | INCOMPLETE | "Chuỗi số phải bị từ chối" không có căn cứ: SRS không quy định kiểu (O6) | → **D-17r**: `total_amount: "500000"` → **không 5xx**; nếu 200 thì `discount_amount` = 50.000 (đúng công thức) |
+| D-18 | VALID | Thiếu tổng → không xác định được C3 → 4xx | — |
+| D-19 | VALID | Giá trị rất lớn, công thức chính xác | — |
+| D-20 | VALID | C2 hết hạn → 4xx | — |
+| D-21 | VALID | Thiếu `user_id`; C4 + C5 xác định user qua token; user chưa dùng VIP100 nên 200 | — |
+| D-22 | INVALID | `user_id` không tồn tại: đặc tả không nói server làm gì; kỳ vọng "tính theo token" là suy luận | Loại; Q4 |
+
+**State**
+
+| ID | Nhãn | Lý do | Bản sửa |
+|---|---|---|---|
+| S-01 | VALID | C5: SAVE10 1 lượt → lần 2 bị từ chối | — |
+| S-02 | VALID | C5: VIP100 2 lượt | — |
+| S-03 | VALID | C5: 1 < 2 vẫn được | — |
+| S-04 | VALID | API spec 5.1: apply là "**tính toán** tổng tiền sau khi giảm", chưa phải "dùng"; nên apply nhiều lần không tiêu lượt | — |
+| S-05 | VALID | C5 tính "của user" | — |
+| S-06 | VALID | C1: mã bị xóa → 4xx; có đủ bước chuẩn bị (tạo, lấy id, xóa) | — |
+| S-07 | VALID | C2 biên: hạn hôm qua | — |
+| S-08 | VALID | C2 biên: hạn ngày mai | — |
+| S-09 | INVALID | Trùng D-20 (EXPIRED với user chưa dùng) | Loại |
+
+**Security**
+
+| ID | Nhãn | Lý do | Bản sửa |
+|---|---|---|---|
+| SEC-01 | VALID | C4 / SEC-02: không token → 401 | — |
+| SEC-02 | VALID | Token sai → 401 | — |
+| SEC-03 | VALID | IDOR: C5 phải tính cho user **đăng nhập**, không cho `user_id` client gửi | — |
+| SEC-04 | VALID | IDOR chiều ngược | — |
+| SEC-05 | VALID | SEC-05 | — |
+| SEC-06 | VALID | SEC-05 | — |
+| SEC-07 | VALID | SEC-02 cho coupon-usage | — |
+| SEC-08 | VALID | SEC-02 | — |
+| SEC-09 | INCOMPLETE | "Không ghi lượt" không quan sát được với mã không tồn tại | → **SEC-09r**: `coupon_id: 9999` → 4xx (O7: không thể "đã dùng" một mã không tồn tại) |
+| SEC-10 | INVALID | "Chưa apply thì không được ghi lượt" là giả định về quy trình mà đặc tả không mô tả (O7) | Loại; Q5 |
+| SEC-11 | VALID | C5: ghi lượt vượt `max_uses_per_user` tức là dùng vượt giới hạn; kiểm được qua apply sau đó | — |
+| SEC-12 | VALID | Thiếu `coupon_id` → 4xx | — |
+| SEC-13 | INVALID | **Mâu thuẫn giữa hai đặc tả**: SRS C3 dùng "tổng đơn hàng", API spec 5.1 cho client gửi `total_amount`. Giỏ hàng (FR-07) không gắn với apply-coupon trong thiết kế API; ra ngoài phạm vi (O5) | Loại; Q6 (đã có #100 ở mức Web) |
+
+**Schema**
+
+| ID | Nhãn | Lý do | Bản sửa |
+|---|---|---|---|
+| SC-01 | VALID | API spec 5.1 chỉ bắt buộc `discount_amount`, `final_amount`; không cấm trường khác nên không cần `additionalProperties: false` | — |
+| SC-02 | VALID | Quan hệ trong công thức SRS | — |
+| SC-03 | VALID | Fixed | — |
+| SC-04 | VALID | Lỗi C1 → `ERROR`, không có số tiền (O1c) | — |
+| SC-05 | VALID | Lỗi C3 | — |
+| SC-06 | INVALID | `USAGE_200` lấy từ **mã**: endpoint không có trong đặc tả (O7) | Loại; Q7 |
+| SC-07 | VALID | 401 của coupon-usage, theo SEC-02 | — |
+
+**Câu hỏi làm rõ (ghi trong report):**
+- Q3: mã giảm giá có phân biệt hoa/thường và có cắt khoảng trắng không?
+- Q4: `user_id` trong body dùng để làm gì khi đã có token?
+- Q5: `coupon-usage` có bắt buộc phải gắn với một lần apply / checkout?
+- Q6: C3 dùng tổng giỏ thật hay `total_amount` client gửi?
+- Q7: đặc tả cho `coupon-usage`.
+
+### 5.3 Thống kê nhãn
+
+| Nhóm | Số TC AI sinh | VALID | INCOMPLETE | INVALID | Bản sửa (`r`) | Loại | TC chạy sau audit |
+|---|---|---|---|---|---|---|---|
+| Domain (D) | 22 | 18 | 1 | 3 | 1 (D-17r) | D-07, D-08, D-22 | 19 |
+| State (S) | 9 | 8 | 0 | 1 | 0 | S-09 | 8 |
+| Security (SEC) | 13 | 10 | 1 | 2 | 1 (SEC-09r) | SEC-10, SEC-13 | 11 |
+| Schema (SC) | 7 | 6 | 0 | 1 | 0 | SC-06 | 6 |
+| **Tổng** | **51** | **42 (82%)** | **2 (4%)** | **7 (14%)** | **2** | **7** | **44** |
+
+Số liệu được đếm tự động từ cột Nhãn ở mục 5.2.
+
+**Ngoài nhãn, có 1 chỉnh sửa hệ thống (O1c):** đọc kỳ vọng "400" / "404" của C1, C2, C3, C5 là **4xx**. Chỉnh sửa này áp cho 26 TC (đếm tự động: TC có kỳ vọng 400 hoặc 404). Không tính là lỗi riêng của từng TC, vì đây là một quyết định duy nhất của AI ở bảng "quy ước mã status".
+
+**So với FR-02:** tỷ lệ VALID tăng từ **43% → 82%**. Lý do: prompt FR-09 đã đưa vào các bài học từ audit FR-02 ("mỗi kỳ vọng một mã", "không thêm yêu cầu ngoài đặc tả", "chỉ nhắm endpoint này"). Lỗi còn lại tập trung ở **giả định ngầm**:
+1. AI tự lập **bảng mã status** khi bị buộc chọn đúng 1 mã mà đặc tả không cho: một quyết định áp lên 26 TC.
+2. **Giả định ngoài đặc tả**: hoa/thường, khoảng trắng, kiểu chuỗi, `user_id` không tồn tại, quy trình apply → usage: 5 TC (D-07, D-08, D-17, D-22, SEC-10).
+3. **Không nhận ra mâu thuẫn giữa hai tài liệu đặc tả** (SRS C3 và API spec 5.1): 1 TC (SEC-13).
+4. **Lấy schema từ mã** cho endpoint không có đặc tả: 1 TC (SC-06).
+5. **Trùng lặp**: 1 TC (S-09).
