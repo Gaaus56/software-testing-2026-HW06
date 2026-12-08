@@ -50,3 +50,18 @@
 | C-FR16-D-22 | EP | V8 | `[{"name":"D22-{{ts}}","price":10000}]` | 200 | N → N + 1 |
 | C-FR16-D-23 | EP | I16 | `[{"name":"D23-{{ts}}","price":10000,"category_id":"abc"}]` | 400 | N → N |
 | C-FR16-D-24 | EP | V9 | `[{"name":"D24-{{ts}}","price":10000,"description":"","imageUrl":""}]` | 200 | N → N + 1 |
+
+## 2. Chuyển trạng thái (State: bảng `products` quanh một lần import)
+
+**Trạng thái** ([Spec_Digest.md](Spec_Digest.md) C.5): `DB(N)` → import toàn bộ đúng → `DB(N + k)`; import có ≥ 1 dòng lỗi → `DB(N)` (rollback, all-or-nothing).
+
+| ID | Chuyển trạng thái | Chuỗi request | Kỳ vọng (đặc tả) | DB trước → sau |
+|---|---|---|---|---|
+| C-FR16-S-01 | DB(N) → DB(N + 3) | 1. `GET /api/products` · 2. import 3 dòng hợp lệ · 3. `GET /api/products` | 2. 200, `inserted` 3 · 3. có đủ 3 tên mới | N → N + 3 |
+| C-FR16-S-02 | Rollback: dòng lỗi ở **đầu** | import `[ {name:"S02a",price:-5}, {name:"S02b",price:1000}, {name:"S02c",price:2000} ]` | 400; `inserted` 0; `errors` nêu dòng 1; **không** tên nào trong 3 tên xuất hiện | N → N |
+| C-FR16-S-03 | Rollback: dòng lỗi ở **giữa** | `[ hợp lệ, {name:""…}, hợp lệ ]` | 400; `inserted` 0; không có dòng 1 và 3 | N → N |
+| C-FR16-S-04 | Rollback: dòng lỗi ở **cuối** | `[ hợp lệ, hợp lệ, {name:"S04c",price:"abc"} ]` | 400; `inserted` 0 | N → N |
+| C-FR16-S-05 | Tất cả dòng lỗi | `[ {name:"",price:1}, {name:"S05",price:0} ]` | 400; `inserted` 0; `errors` có 2 phần tử | N → N |
+| C-FR16-S-06 | Import trùng dữ liệu | 1. import `[{name:"S06-{{ts}}",price:1000}]` · 2. import lại đúng body đó | 1. 200 · 2. 200 (SRS không cấm trùng tên) | N → N + 1 → N + 2 |
+| C-FR16-S-07 | Giá trị được lưu đúng | 1. import `[{name:"S07-{{ts}}",price:12345,description:"Mô tả S07",imageUrl:"http://x/y.png",category_id:3}]` · 2. `GET /api/products` | 2. sản phẩm mới có đúng `name`, `price` 12345, `description`, `imageUrl`, `category_id` 3 | N → N + 1 |
+| C-FR16-S-08 | Lỗi rồi sửa: DB không bị nhiễm dữ liệu từ lần lỗi | 1. import `[hợp lệ A, lỗi]` · 2. import `[hợp lệ A, hợp lệ B]` | 1. 400 · 2. 200 `inserted` 2; tên A xuất hiện **đúng 1 lần** | N → N → N + 2 |
