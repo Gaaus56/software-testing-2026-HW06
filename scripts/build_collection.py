@@ -68,7 +68,7 @@ var S = {
   wrong: function (ev, name, extra) { return { name: name || ('wrong ' + ev), path: '/api/login', body: function () { var b = { email: V(ev), password: 'Wrong@123' }; if (extra) Object.assign(b, extra); return b; } }; },
   count: { name: 'count products', method: 'GET', path: '/api/products', save: { nBefore: function (j) { return j.length; } } },
   apply: function (tokVar, code, total, name, save) { return { name: name || ('apply ' + code), path: '/api/apply-coupon', token: tokVar,
-    body: function () { return { code: typeof code === 'function' ? code() : code, total_amount: total }; }, save: save }; },
+    body: function () { var b = { code: typeof code === 'function' ? code() : code, total_amount: total }; var u = V(tokVar === 'tokB' ? 'uidB' : 'uid'); if (u !== undefined) b.user_id = u; return b; }, save: save }; },
   usage: function (tokVar, cidFn, name) { return { name: name || 'coupon-usage', path: '/api/coupon-usage', token: tokVar, body: function () { return { coupon_id: cidFn() }; } }; },
   coupon: function (codeVar, prefix, type, value, min, exp, maxUses) { return { name: 'admin create coupon ' + prefix, path: '/api/admin/coupons', token: 'adminToken',
     body: function () { var c = prefix + '-' + TS; pm.variables.set(codeVar, c);
@@ -90,7 +90,7 @@ var T = {
   is4xx: function () { pm.test('Status 4xx (từ chối)', function () { pm.expect(pm.response.code).to.be.within(400, 499); }); },
   not5xx: function () { pm.test('Không 5xx', function () { pm.expect(pm.response.code).to.be.below(500); }); },
   hasError: function () { pm.test('Body có error (chuỗi không rỗng)', function () { var j = T.json(); pm.expect(j, 'body JSON').to.be.an('object'); pm.expect(j.error).to.be.a('string').and.not.empty; }); },
-  noToken: function () { pm.test('Không có token', function () { var j = T.json(); pm.expect(j && j.token).to.be.undefined; }); },
+  noToken: function () { pm.test('Không có token', function () { var j = T.json(); pm.expect((j || {}).token).to.be.undefined; }); },
   schema: function (name) { var sc = JSON.parse(pm.collectionVariables.get('schema_' + name));
     pm.test('Schema ' + name, function () { pm.response.to.have.jsonSchema(sc); }); },
   bodyNotContains: function (arr) { var t = pm.response.text(); arr.forEach(function (x) { pm.test('Body không chứa "' + x + '"', function () { pm.expect(t).to.not.include(x); }); }); },
@@ -112,10 +112,10 @@ var T = {
   db: function (delta, label) { var n0 = Number(V('nBefore'));
     pm.sendRequest({ url: BASE + '/api/products', method: 'GET', header: [{ key: 'X-Student-Id', value: SID }] }, function (e, r) {
       var n = r.json().length; pm.test(label || ('DB: ' + n0 + ' → ' + (n0 + delta)), function () { pm.expect(n).to.eql(n0 + delta); }); }); },
-  importOK: function (k) { T.status(200); pm.test('inserted = ' + k, function () { pm.expect(T.json().inserted).to.eql(k); });
-    pm.test('errors = []', function () { pm.expect(T.json().errors).to.eql([]); }); T.db(k); },
-  rollback: function (minErr) { pm.test('inserted = 0 (rollback, O1i)', function () { pm.expect(T.json().inserted).to.eql(0); });
-    pm.test('errors có ≥ ' + (minErr || 1) + ' phần tử (báo lý do)', function () { pm.expect(T.json().errors).to.be.an('array').with.length.of.at.least(minErr || 1); });
+  importOK: function (k) { T.status(200); pm.test('inserted = ' + k, function () { pm.expect((T.json() || {}).inserted).to.eql(k); });
+    pm.test('errors = []', function () { pm.expect((T.json() || {}).errors).to.eql([]); }); T.db(k); },
+  rollback: function (minErr) { pm.test('inserted = 0 (rollback, O1i)', function () { pm.expect((T.json() || {}).inserted).to.eql(0); });
+    pm.test('errors có ≥ ' + (minErr || 1) + ' phần tử (báo lý do)', function () { pm.expect((T.json() || {}).errors).to.be.an('array').with.length.of.at.least(minErr || 1); });
     T.db(0, 'DB không đổi (rollback)'); },
   reqReject: function () { T.is4xx(); T.db(0, 'DB không đổi'); },
   names: function (prefixes, present) { pm.sendRequest({ url: BASE + '/api/products', method: 'GET', header: [{ key: 'X-Student-Id', value: SID }] }, function (e, r) {
@@ -355,7 +355,7 @@ def fr09():
     ]
     cid = "function(){ return V('cid'); }"
     save_cid = "{ cid: function(j){ return j.coupon_id; } }"
-    own = lambda id_, t, body, tests, steps=None, pre="": tc(id_, t, APPLY, body, auth="tok", pre=OWN + pre, steps=OWN_STEPS + (steps or []), tests=tests)
+    own = lambda id_, t, body, tests, steps=None, pre="": tc(id_, t, APPLY, body[:-1] + ',"user_id":{{uid}}}', auth="tok", pre=OWN + pre, steps=OWN_STEPS + (steps or []), tests=tests)
     S_ = [
         own("B-FR09-S-01", "SAVE10 dùng 1/1 rồi bị từ chối", J({"code": "SAVE10", "total_amount": 500000}), "T.stepCode('apply1', 200); T.stepCode('usage1', 200); T.reject();",
             [f"S.apply('tok','SAVE10',500000,'apply1',{save_cid})", f"S.usage('tok',{cid},'usage1')"]),
@@ -365,7 +365,7 @@ def fr09():
             [f"S.apply('tok','VIP100',400000,'apply1',{save_cid})", f"S.usage('tok',{cid},'usage1')"]),
         own("B-FR09-S-04", "Chỉ apply (chưa ghi lượt) không tiêu lượt", J({"code": "SAVE10", "total_amount": 500000}), "T.coupon(50000, 450000);",
             ["S.apply('tok','SAVE10',500000,'apply1')"]),
-        tc("B-FR09-S-05", "Lượt dùng tính theo từng user", APPLY, J({"code": "SAVE10", "total_amount": 500000}), auth="tokB",
+        tc("B-FR09-S-05", "Lượt dùng tính theo từng user", APPLY, '{"code":"SAVE10","total_amount":500000,"user_id":{{uidB}}}', auth="tokB",
            pre=OWN + "pm.variables.set('emB', 'fr09b.' + TS + '@eshop.test');",
            steps=OWN_STEPS + [f"S.apply('tok','SAVE10',500000,'A apply',{save_cid})", f"S.usage('tok',{cid},'A usage')", "S.reg('emB')", "S.login('emB', null, 'tokB', 'uidB')"],
            tests="T.coupon(50000, 450000);"),
@@ -396,7 +396,7 @@ def fr09():
         tc("B-FR09-SEC-11", "coupon-usage vượt lượt", USAGE, '{"coupon_id":{{cid}}}', auth="tok", pre=OWN,
            steps=OWN_STEPS + [f"S.apply('tok','SAVE10',500000,'apply1',{save_cid})", f"S.usage('tok',{cid},'usage1')"],
            tests="T.is4xx(); pm.sendRequest({ url: BASE + '/api/apply-coupon', method: 'POST', header: [{key:'Content-Type',value:'application/json'},{key:'X-Student-Id',value:SID},{key:'Authorization',value:'Bearer ' + V('tok')}],"
-                 " body: { mode: 'raw', raw: JSON.stringify({ code: 'SAVE10', total_amount: 500000 }) } }, function(e, r){ pm.test('Sau đó apply SAVE10 vẫn bị từ chối (lượt không bị ghi thêm sai)', function(){ pm.expect(r.code).to.be.within(400, 499); }); });"),
+                 " body: { mode: 'raw', raw: JSON.stringify({ code: 'SAVE10', total_amount: 500000, user_id: V('uid') }) } }, function(e, r){ pm.test('Sau đó apply SAVE10 vẫn bị từ chối (lượt không bị ghi thêm sai)', function(){ pm.expect(r.code).to.be.within(400, 499); }); });"),
         tc("B-FR09-SEC-12", "coupon-usage thiếu coupon_id", USAGE, "{}", auth="tok", pre=OWN, steps=OWN_STEPS, tests="T.is4xx();"),
     ]
     SC = [
@@ -424,7 +424,7 @@ def fr09():
            steps=OWN_STEPS + ["S.adminToken", "S.coupon('e05','E05','fixed',20000,100000,'2099-12-31',1)",
                               "{ name: 'admin delete', method: 'DELETE', path: function(){ return '/api/admin/coupons/' + V('e05Id'); }, token: 'adminToken' }"],
            tests="T.is4xx();"),
-        tc("B-FR09-E-06", "Token của user đã bị xóa (C4)", APPLY, J({"code": "SAVE10", "total_amount": 500000}), auth="tok", pre=OWN,
+        tc("B-FR09-E-06", "Token của user đã bị xóa (C4)", APPLY, '{"code":"SAVE10","total_amount":500000,"user_id":{{uid}}}', auth="tok", pre=OWN,
            steps=OWN_STEPS + ["S.adminToken", "{ name: 'admin delete user', method: 'DELETE', path: function(){ return '/api/admin/users/' + V('uid'); }, token: 'adminToken' }"],
            tests="T.auth401();"),
     ]

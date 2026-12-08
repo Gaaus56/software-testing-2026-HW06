@@ -34,11 +34,11 @@
     },
     {
       "key": "libPre",
-      "value": "var SID = pm.environment.get('studentId') || pm.collectionVariables.get('studentId');\nvar BASE = pm.environment.get('baseUrl');\nvar TS = Date.now() + '' + Math.floor(Math.random() * 1000);\npm.variables.set('ts', TS);\nfunction V(k) { return pm.variables.get(k); }\nfunction day(offset) { var d = new Date(); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); }\nfunction b64u(s) { return btoa(unescape(encodeURIComponent(s))).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }\nfunction unb64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); }\nfunction runSteps(steps, done) {\n  var results = [];\n  (function next(i) {\n    if (i >= steps.length) { pm.variables.set('stepResults', JSON.stringify(results)); if (done) done(); return; }\n    var s = steps[i];\n    if (s.skipIf && s.skipIf()) { next(i + 1); return; }\n    var fire = function () {\n      var hdr = [{ key: 'Content-Type', value: 'application/json' }, { key: 'X-Student-Id', value: SID }];\n      var tok = s.token ? (typeof s.token === 'function' ? s.token() : (V(s.token) || pm.collectionVariables.get(s.token))) : null;\n      if (tok) hdr.push({ key: 'Authorization', value: 'Bearer ' + tok });\n      var req = { url: BASE + (typeof s.path === 'function' ? s.path() : s.path), method: s.method || 'POST', header: hdr };\n      if (s.body) req.body = { mode: 'raw', raw: JSON.stringify(s.body()) };\n      pm.sendRequest(req, function (err, res) {\n        var j = null; try { j = res.json(); } catch (e) {}\n        results.push({ name: s.name || ('step' + (i + 1)), code: res ? res.code : 0, json: j });\n        if (s.save) Object.keys(s.save).forEach(function (k) { try { pm.variables.set(k, s.save[k](j, res)); } catch (e) {} });\n        if (s.saveColl) Object.keys(s.saveColl).forEach(function (k) { try { pm.collectionVariables.set(k, s.saveColl[k](j, res)); } catch (e) {} });\n        next(i + 1);\n      });\n    };\n    if (s.wait) setTimeout(fire, s.wait); else fire();\n  })(0);\n}\n// Bước chuẩn bị dùng chung\nvar S = {\n  adminToken: { name: 'login admin', path: '/api/login', body: function () { return { email: 'admin@eshop.com', password: 'Admin123!' }; },\n    skipIf: function () { return !!pm.collectionVariables.get('adminToken'); }, saveColl: { adminToken: function (j) { return j.token; } } },\n  userToken: { name: 'login user', path: '/api/login', body: function () { return { email: 'test@eshop.com', password: 'Test1234!' }; },\n    skipIf: function () { return !!pm.collectionVariables.get('userToken'); }, saveColl: { userToken: function (j) { return j.token; } } },\n  probe: { name: 'probe MSG_GENERIC', path: '/api/login', body: function () { return { email: 'nobody.' + TS + '@eshop.test', password: 'x' }; },\n    save: { msgGeneric: function (j) { return j.error; } } },\n  reg: function (ev, pw) { return { name: 'register ' + ev, path: '/api/register', body: function () { return { name: 'HW06 ' + ev, email: V(ev), password: pw || 'Valid@123' }; } }; },\n  login: function (ev, pw, tokVar, idVar, name) { var sv = {}; if (tokVar) sv[tokVar] = function (j) { return j.token; }; if (idVar) sv[idVar] = function (j) { return j.user.id; };\n    return { name: name || ('login ' + ev), path: '/api/login', body: function () { return { email: V(ev), password: pw || 'Valid@123' }; }, save: sv }; },\n  wrong: function (ev, name, extra) { return { name: name || ('wrong ' + ev), path: '/api/login', body: function () { var b = { email: V(ev), password: 'Wrong@123' }; if (extra) Object.assign(b, extra); return b; } }; },\n  count: { name: 'count products', method: 'GET', path: '/api/products', save: { nBefore: function (j) { return j.length; } } },\n  apply: function (tokVar, code, total, name, save) { return { name: name || ('apply ' + code), path: '/api/apply-coupon', token: tokVar,\n    body: function () { return { code: typeof code === 'function' ? code() : code, total_amount: total }; }, save: save }; },\n  usage: function (tokVar, cidFn, name) { return { name: name || 'coupon-usage', path: '/api/coupon-usage', token: tokVar, body: function () { return { coupon_id: cidFn() }; } }; },\n  coupon: function (codeVar, prefix, type, value, min, exp, maxUses) { return { name: 'admin create coupon ' + prefix, path: '/api/admin/coupons', token: 'adminToken',\n    body: function () { var c = prefix + '-' + TS; pm.variables.set(codeVar, c);\n      return { code: c, type: type, discount_value: value, min_order_amount: min, expired_at: typeof exp === 'function' ? exp() : exp, max_uses_per_user: maxUses }; },\n    save: (function () { var o = {}; o[codeVar + 'Id'] = function (j) { return j.id; }; return o; })() }; }\n};"
+      "value": "var SID = pm.environment.get('studentId') || pm.collectionVariables.get('studentId');\nvar BASE = pm.environment.get('baseUrl');\nvar TS = Date.now() + '' + Math.floor(Math.random() * 1000);\npm.variables.set('ts', TS);\nfunction V(k) { return pm.variables.get(k); }\nfunction day(offset) { var d = new Date(); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); }\nfunction b64u(s) { return btoa(unescape(encodeURIComponent(s))).replace(/=+$/, '').replace(/\\+/g, '-').replace(/\\//g, '_'); }\nfunction unb64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); }\nfunction runSteps(steps, done) {\n  var results = [];\n  (function next(i) {\n    if (i >= steps.length) { pm.variables.set('stepResults', JSON.stringify(results)); if (done) done(); return; }\n    var s = steps[i];\n    if (s.skipIf && s.skipIf()) { next(i + 1); return; }\n    var fire = function () {\n      var hdr = [{ key: 'Content-Type', value: 'application/json' }, { key: 'X-Student-Id', value: SID }];\n      var tok = s.token ? (typeof s.token === 'function' ? s.token() : (V(s.token) || pm.collectionVariables.get(s.token))) : null;\n      if (tok) hdr.push({ key: 'Authorization', value: 'Bearer ' + tok });\n      var req = { url: BASE + (typeof s.path === 'function' ? s.path() : s.path), method: s.method || 'POST', header: hdr };\n      if (s.body) req.body = { mode: 'raw', raw: JSON.stringify(s.body()) };\n      pm.sendRequest(req, function (err, res) {\n        var j = null; try { j = res.json(); } catch (e) {}\n        results.push({ name: s.name || ('step' + (i + 1)), code: res ? res.code : 0, json: j });\n        if (s.save) Object.keys(s.save).forEach(function (k) { try { pm.variables.set(k, s.save[k](j, res)); } catch (e) {} });\n        if (s.saveColl) Object.keys(s.saveColl).forEach(function (k) { try { pm.collectionVariables.set(k, s.saveColl[k](j, res)); } catch (e) {} });\n        next(i + 1);\n      });\n    };\n    if (s.wait) setTimeout(fire, s.wait); else fire();\n  })(0);\n}\n// Bước chuẩn bị dùng chung\nvar S = {\n  adminToken: { name: 'login admin', path: '/api/login', body: function () { return { email: 'admin@eshop.com', password: 'Admin123!' }; },\n    skipIf: function () { return !!pm.collectionVariables.get('adminToken'); }, saveColl: { adminToken: function (j) { return j.token; } } },\n  userToken: { name: 'login user', path: '/api/login', body: function () { return { email: 'test@eshop.com', password: 'Test1234!' }; },\n    skipIf: function () { return !!pm.collectionVariables.get('userToken'); }, saveColl: { userToken: function (j) { return j.token; } } },\n  probe: { name: 'probe MSG_GENERIC', path: '/api/login', body: function () { return { email: 'nobody.' + TS + '@eshop.test', password: 'x' }; },\n    save: { msgGeneric: function (j) { return j.error; } } },\n  reg: function (ev, pw) { return { name: 'register ' + ev, path: '/api/register', body: function () { return { name: 'HW06 ' + ev, email: V(ev), password: pw || 'Valid@123' }; } }; },\n  login: function (ev, pw, tokVar, idVar, name) { var sv = {}; if (tokVar) sv[tokVar] = function (j) { return j.token; }; if (idVar) sv[idVar] = function (j) { return j.user.id; };\n    return { name: name || ('login ' + ev), path: '/api/login', body: function () { return { email: V(ev), password: pw || 'Valid@123' }; }, save: sv }; },\n  wrong: function (ev, name, extra) { return { name: name || ('wrong ' + ev), path: '/api/login', body: function () { var b = { email: V(ev), password: 'Wrong@123' }; if (extra) Object.assign(b, extra); return b; } }; },\n  count: { name: 'count products', method: 'GET', path: '/api/products', save: { nBefore: function (j) { return j.length; } } },\n  apply: function (tokVar, code, total, name, save) { return { name: name || ('apply ' + code), path: '/api/apply-coupon', token: tokVar,\n    body: function () { var b = { code: typeof code === 'function' ? code() : code, total_amount: total }; var u = V(tokVar === 'tokB' ? 'uidB' : 'uid'); if (u !== undefined) b.user_id = u; return b; }, save: save }; },\n  usage: function (tokVar, cidFn, name) { return { name: name || 'coupon-usage', path: '/api/coupon-usage', token: tokVar, body: function () { return { coupon_id: cidFn() }; } }; },\n  coupon: function (codeVar, prefix, type, value, min, exp, maxUses) { return { name: 'admin create coupon ' + prefix, path: '/api/admin/coupons', token: 'adminToken',\n    body: function () { var c = prefix + '-' + TS; pm.variables.set(codeVar, c);\n      return { code: c, type: type, discount_value: value, min_order_amount: min, expired_at: typeof exp === 'function' ? exp() : exp, max_uses_per_user: maxUses }; },\n    save: (function () { var o = {}; o[codeVar + 'Id'] = function (j) { return j.id; }; return o; })() }; }\n};"
     },
     {
       "key": "libTest",
-      "value": "var SID = pm.environment.get('studentId') || pm.collectionVariables.get('studentId');\nvar BASE = pm.environment.get('baseUrl');\nfunction V(k) { return pm.variables.get(k); }\nfunction unb64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); }\nvar T = {\n  json: function () { try { return pm.response.json(); } catch (e) { return null; } },\n  steps: function () { return JSON.parse(V('stepResults') || '[]'); },\n  step: function (name) { return T.steps().filter(function (r) { return r.name === name; })[0]; },\n  status: function (c) { pm.test('Status = ' + c, function () { pm.response.to.have.status(c); }); },\n  is4xx: function () { pm.test('Status 4xx (từ chối)', function () { pm.expect(pm.response.code).to.be.within(400, 499); }); },\n  not5xx: function () { pm.test('Không 5xx', function () { pm.expect(pm.response.code).to.be.below(500); }); },\n  hasError: function () { pm.test('Body có error (chuỗi không rỗng)', function () { var j = T.json(); pm.expect(j, 'body JSON').to.be.an('object'); pm.expect(j.error).to.be.a('string').and.not.empty; }); },\n  noToken: function () { pm.test('Không có token', function () { var j = T.json(); pm.expect(j && j.token).to.be.undefined; }); },\n  schema: function (name) { var sc = JSON.parse(pm.collectionVariables.get('schema_' + name));\n    pm.test('Schema ' + name, function () { pm.response.to.have.jsonSchema(sc); }); },\n  bodyNotContains: function (arr) { var t = pm.response.text(); arr.forEach(function (x) { pm.test('Body không chứa \"' + x + '\"', function () { pm.expect(t).to.not.include(x); }); }); },\n  jwt: function (tok) { return JSON.parse(unb64u(tok.split('.')[1])); },\n  // ---- FR-02 (O1, O2) ----\n  generic: function () { T.status(401); T.noToken(); pm.test('error = MSG_GENERIC (không lộ nguyên nhân, O1)', function () { pm.expect(T.json().error).to.eql(V('msgGeneric')); }); },\n  success: function () { T.status(200);\n    pm.test('Có token JWT 3 phần', function () { pm.expect(T.json().token).to.match(/^[\\w-]+\\.[\\w-]+\\.[\\w-]+$/); });\n    pm.test('user không có password (SEC-01)', function () { pm.expect(T.json().user).to.not.have.property('password'); }); },\n  locked: function () { T.is4xx(); T.noToken(); T.hasError(); },\n  stepCode: function (name, code) { pm.test('Bước \"' + name + '\" trả ' + code, function () { pm.expect(T.step(name).code).to.eql(code); }); },\n  // ---- FR-09 (O1c, O1c-auth, O2) ----\n  coupon: function (d, f) { T.status(200); pm.test('discount_amount = ' + d, function () { pm.expect(T.json().discount_amount).to.eql(d); });\n    pm.test('final_amount = ' + f, function () { pm.expect(T.json().final_amount).to.eql(f); }); },\n  reject: function () { T.is4xx(); T.hasError(); pm.test('Không có discount_amount / final_amount', function () { var j = T.json() || {};\n    pm.expect(j).to.not.have.property('discount_amount'); pm.expect(j).to.not.have.property('final_amount'); }); },\n  auth401: function () { T.status(401); },\n  // ---- FR-16 (O1i, O1i-req, O1i-auth) ----\n  db: function (delta, label) { var n0 = Number(V('nBefore'));\n    pm.sendRequest({ url: BASE + '/api/products', method: 'GET', header: [{ key: 'X-Student-Id', value: SID }] }, function (e, r) {\n      var n = r.json().length; pm.test(label || ('DB: ' + n0 + ' → ' + (n0 + delta)), function () { pm.expect(n).to.eql(n0 + delta); }); }); },\n  importOK: function (k) { T.status(200); pm.test('inserted = ' + k, function () { pm.expect(T.json().inserted).to.eql(k); });\n    pm.test('errors = []', function () { pm.expect(T.json().errors).to.eql([]); }); T.db(k); },\n  rollback: function (minErr) { pm.test('inserted = 0 (rollback, O1i)', function () { pm.expect(T.json().inserted).to.eql(0); });\n    pm.test('errors có ≥ ' + (minErr || 1) + ' phần tử (báo lý do)', function () { pm.expect(T.json().errors).to.be.an('array').with.length.of.at.least(minErr || 1); });\n    T.db(0, 'DB không đổi (rollback)'); },\n  reqReject: function () { T.is4xx(); T.db(0, 'DB không đổi'); },\n  names: function (prefixes, present) { pm.sendRequest({ url: BASE + '/api/products', method: 'GET', header: [{ key: 'X-Student-Id', value: SID }] }, function (e, r) {\n      var all = r.json().map(function (p) { return p.name; });\n      prefixes.forEach(function (n) { pm.test((present ? 'Có' : 'Không có') + ' sản phẩm \"' + n + '\"', function () { pm.expect(all.indexOf(n) >= 0).to.eql(present); }); }); }); }\n};"
+      "value": "var SID = pm.environment.get('studentId') || pm.collectionVariables.get('studentId');\nvar BASE = pm.environment.get('baseUrl');\nfunction V(k) { return pm.variables.get(k); }\nfunction unb64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return decodeURIComponent(escape(atob(s))); }\nvar T = {\n  json: function () { try { return pm.response.json(); } catch (e) { return null; } },\n  steps: function () { return JSON.parse(V('stepResults') || '[]'); },\n  step: function (name) { return T.steps().filter(function (r) { return r.name === name; })[0]; },\n  status: function (c) { pm.test('Status = ' + c, function () { pm.response.to.have.status(c); }); },\n  is4xx: function () { pm.test('Status 4xx (từ chối)', function () { pm.expect(pm.response.code).to.be.within(400, 499); }); },\n  not5xx: function () { pm.test('Không 5xx', function () { pm.expect(pm.response.code).to.be.below(500); }); },\n  hasError: function () { pm.test('Body có error (chuỗi không rỗng)', function () { var j = T.json(); pm.expect(j, 'body JSON').to.be.an('object'); pm.expect(j.error).to.be.a('string').and.not.empty; }); },\n  noToken: function () { pm.test('Không có token', function () { var j = T.json(); pm.expect((j || {}).token).to.be.undefined; }); },\n  schema: function (name) { var sc = JSON.parse(pm.collectionVariables.get('schema_' + name));\n    pm.test('Schema ' + name, function () { pm.response.to.have.jsonSchema(sc); }); },\n  bodyNotContains: function (arr) { var t = pm.response.text(); arr.forEach(function (x) { pm.test('Body không chứa \"' + x + '\"', function () { pm.expect(t).to.not.include(x); }); }); },\n  jwt: function (tok) { return JSON.parse(unb64u(tok.split('.')[1])); },\n  // ---- FR-02 (O1, O2) ----\n  generic: function () { T.status(401); T.noToken(); pm.test('error = MSG_GENERIC (không lộ nguyên nhân, O1)', function () { pm.expect(T.json().error).to.eql(V('msgGeneric')); }); },\n  success: function () { T.status(200);\n    pm.test('Có token JWT 3 phần', function () { pm.expect(T.json().token).to.match(/^[\\w-]+\\.[\\w-]+\\.[\\w-]+$/); });\n    pm.test('user không có password (SEC-01)', function () { pm.expect(T.json().user).to.not.have.property('password'); }); },\n  locked: function () { T.is4xx(); T.noToken(); T.hasError(); },\n  stepCode: function (name, code) { pm.test('Bước \"' + name + '\" trả ' + code, function () { pm.expect(T.step(name).code).to.eql(code); }); },\n  // ---- FR-09 (O1c, O1c-auth, O2) ----\n  coupon: function (d, f) { T.status(200); pm.test('discount_amount = ' + d, function () { pm.expect(T.json().discount_amount).to.eql(d); });\n    pm.test('final_amount = ' + f, function () { pm.expect(T.json().final_amount).to.eql(f); }); },\n  reject: function () { T.is4xx(); T.hasError(); pm.test('Không có discount_amount / final_amount', function () { var j = T.json() || {};\n    pm.expect(j).to.not.have.property('discount_amount'); pm.expect(j).to.not.have.property('final_amount'); }); },\n  auth401: function () { T.status(401); },\n  // ---- FR-16 (O1i, O1i-req, O1i-auth) ----\n  db: function (delta, label) { var n0 = Number(V('nBefore'));\n    pm.sendRequest({ url: BASE + '/api/products', method: 'GET', header: [{ key: 'X-Student-Id', value: SID }] }, function (e, r) {\n      var n = r.json().length; pm.test(label || ('DB: ' + n0 + ' → ' + (n0 + delta)), function () { pm.expect(n).to.eql(n0 + delta); }); }); },\n  importOK: function (k) { T.status(200); pm.test('inserted = ' + k, function () { pm.expect((T.json() || {}).inserted).to.eql(k); });\n    pm.test('errors = []', function () { pm.expect((T.json() || {}).errors).to.eql([]); }); T.db(k); },\n  rollback: function (minErr) { pm.test('inserted = 0 (rollback, O1i)', function () { pm.expect((T.json() || {}).inserted).to.eql(0); });\n    pm.test('errors có ≥ ' + (minErr || 1) + ' phần tử (báo lý do)', function () { pm.expect((T.json() || {}).errors).to.be.an('array').with.length.of.at.least(minErr || 1); });\n    T.db(0, 'DB không đổi (rollback)'); },\n  reqReject: function () { T.is4xx(); T.db(0, 'DB không đổi'); },\n  names: function (prefixes, present) { pm.sendRequest({ url: BASE + '/api/products', method: 'GET', header: [{ key: 'X-Student-Id', value: SID }] }, function (e, r) {\n      var all = r.json().map(function (p) { return p.name; });\n      prefixes.forEach(function (n) { pm.test((present ? 'Có' : 'Không có') + ' sản phẩm \"' + n + '\"', function () { pm.expect(all.indexOf(n) >= 0).to.eql(present); }); }); }); }\n};"
     },
     {
       "key": "schema_LOGIN_200",
@@ -4309,7 +4309,7 @@
                 "description": "",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\"code\": \"SAVE10\", \"total_amount\": 500000}"
+                  "raw": "{\"code\": \"SAVE10\", \"total_amount\": 500000,\"user_id\":{{uid}}}"
                 }
               },
               "event": [
@@ -4370,7 +4370,7 @@
                 "description": "",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\"code\": \"VIP100\", \"total_amount\": 400000}"
+                  "raw": "{\"code\": \"VIP100\", \"total_amount\": 400000,\"user_id\":{{uid}}}"
                 }
               },
               "event": [
@@ -4433,7 +4433,7 @@
                 "description": "",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\"code\": \"VIP100\", \"total_amount\": 400000}"
+                  "raw": "{\"code\": \"VIP100\", \"total_amount\": 400000,\"user_id\":{{uid}}}"
                 }
               },
               "event": [
@@ -4494,7 +4494,7 @@
                 "description": "",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\"code\": \"SAVE10\", \"total_amount\": 500000}"
+                  "raw": "{\"code\": \"SAVE10\", \"total_amount\": 500000,\"user_id\":{{uid}}}"
                 }
               },
               "event": [
@@ -4554,7 +4554,7 @@
                 "description": "",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\"code\": \"SAVE10\", \"total_amount\": 500000}"
+                  "raw": "{\"code\":\"SAVE10\",\"total_amount\":500000,\"user_id\":{{uidB}}}"
                 }
               },
               "event": [
@@ -4617,7 +4617,7 @@
                 "description": "",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\"code\":\"{{c06}}\",\"total_amount\":200000}"
+                  "raw": "{\"code\":\"{{c06}}\",\"total_amount\":200000,\"user_id\":{{uid}}}"
                 }
               },
               "event": [
@@ -4680,7 +4680,7 @@
                 "description": "",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\"code\":\"{{c07}}\",\"total_amount\":200000}"
+                  "raw": "{\"code\":\"{{c07}}\",\"total_amount\":200000,\"user_id\":{{uid}}}"
                 }
               },
               "event": [
@@ -4741,7 +4741,7 @@
                 "description": "",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\"code\":\"{{c08}}\",\"total_amount\":200000}"
+                  "raw": "{\"code\":\"{{c08}}\",\"total_amount\":200000,\"user_id\":{{uid}}}"
                 }
               },
               "event": [
@@ -5341,7 +5341,7 @@
                     "type": "text/javascript",
                     "exec": [
                       "eval(pm.collectionVariables.get('libTest'));",
-                      "T.is4xx(); pm.sendRequest({ url: BASE + '/api/apply-coupon', method: 'POST', header: [{key:'Content-Type',value:'application/json'},{key:'X-Student-Id',value:SID},{key:'Authorization',value:'Bearer ' + V('tok')}], body: { mode: 'raw', raw: JSON.stringify({ code: 'SAVE10', total_amount: 500000 }) } }, function(e, r){ pm.test('Sau đó apply SAVE10 vẫn bị từ chối (lượt không bị ghi thêm sai)', function(){ pm.expect(r.code).to.be.within(400, 499); }); });"
+                      "T.is4xx(); pm.sendRequest({ url: BASE + '/api/apply-coupon', method: 'POST', header: [{key:'Content-Type',value:'application/json'},{key:'X-Student-Id',value:SID},{key:'Authorization',value:'Bearer ' + V('tok')}], body: { mode: 'raw', raw: JSON.stringify({ code: 'SAVE10', total_amount: 500000, user_id: V('uid') }) } }, function(e, r){ pm.test('Sau đó apply SAVE10 vẫn bị từ chối (lượt không bị ghi thêm sai)', function(){ pm.expect(r.code).to.be.within(400, 499); }); });"
                     ]
                   }
                 }
@@ -5784,7 +5784,7 @@
                 "description": "",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\"code\":\"{{e01}}\",\"total_amount\":200000}"
+                  "raw": "{\"code\":\"{{e01}}\",\"total_amount\":200000,\"user_id\":{{uid}}}"
                 }
               },
               "event": [
@@ -5845,7 +5845,7 @@
                 "description": "",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\"code\":\"{{e02}}\",\"total_amount\":200000}"
+                  "raw": "{\"code\":\"{{e02}}\",\"total_amount\":200000,\"user_id\":{{uid}}}"
                 }
               },
               "event": [
@@ -5906,7 +5906,7 @@
                 "description": "",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\"code\":\"{{e03}}\",\"total_amount\":0}"
+                  "raw": "{\"code\":\"{{e03}}\",\"total_amount\":0,\"user_id\":{{uid}}}"
                 }
               },
               "event": [
@@ -5967,7 +5967,7 @@
                 "description": "",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\"code\": \"SAVE10\", \"total_amount\": 500000}"
+                  "raw": "{\"code\": \"SAVE10\", \"total_amount\": 500000,\"user_id\":{{uid}}}"
                 }
               },
               "event": [
@@ -6092,7 +6092,7 @@
                 "description": "",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\"code\": \"SAVE10\", \"total_amount\": 500000}"
+                  "raw": "{\"code\":\"SAVE10\",\"total_amount\":500000,\"user_id\":{{uid}}}"
                 }
               },
               "event": [
