@@ -107,3 +107,42 @@
 | B-FR09-SEC-11 | coupon-usage vượt lượt | Tài khoản riêng đã dùng `SAVE10` 1/1 | `{"coupon_id":1}` | **400**; số lượt vẫn là 1 (apply `SAVE10` sau đó vẫn 400) |
 | B-FR09-SEC-12 | coupon-usage thiếu `coupon_id` | Tài khoản riêng | `{}` | **400** |
 | B-FR09-SEC-13 | `total_amount` do client sửa không qua mặt C3 | Tài khoản riêng; giỏ (`POST /api/cart`) có 1 sản phẩm id 5 (4.000.000) | apply `{"code":"BIGBUY","total_amount":600000}` trong khi giỏ thật 4.000.000; rồi apply `{"code":"SAVE10","total_amount":300000}` | Discount tính trên tổng giỏ thật: `SAVE10` → `discount_amount` = 400.000 (10% của 4.000.000), **200** |
+
+## 4. Schema response (Schema)
+
+**JSON Schema** (API spec 5.1: "Trả về cấu trúc JSON chứa `discount_amount` và `final_amount`"):
+
+`COUPON_200`:
+```json
+{
+  "type": "object",
+  "required": ["discount_amount", "final_amount"],
+  "properties": {
+    "success":         { "type": "boolean" },
+    "coupon_id":       { "type": "integer", "minimum": 1 },
+    "discount_amount": { "type": "number", "minimum": 0 },
+    "final_amount":    { "type": "number", "minimum": 0 },
+    "message":         { "type": "string" }
+  }
+}
+```
+
+`USAGE_200`:
+```json
+{ "type": "object", "required": ["message"], "properties": { "message": { "type": "string" } } }
+```
+
+`ERROR`:
+```json
+{ "type": "object", "required": ["error"], "properties": { "error": { "type": "string", "minLength": 1 } } }
+```
+
+| ID | Response được kiểm | Request | Kỳ vọng (đặc tả) |
+|---|---|---|---|
+| B-FR09-SC-01 | apply 200 (percent) | `{"code":"SAVE10","total_amount":500000,"user_id":2}` + token | 200; `Content-Type` JSON; khớp `COUPON_200` |
+| B-FR09-SC-02 | apply 200: quan hệ giữa các số | Như SC-01 | `final_amount` = `total_amount` − `discount_amount`; `discount_amount` ≤ `total_amount` |
+| B-FR09-SC-03 | apply 200 (fixed) | `{"code":"BIGBUY","total_amount":600000,"user_id":2}` + token | 200; khớp `COUPON_200`; `discount_amount` = 50.000 |
+| B-FR09-SC-04 | apply 404 | `{"code":"NOPE2026","total_amount":500000,"user_id":2}` + token | 404; khớp `ERROR`; không có `discount_amount` |
+| B-FR09-SC-05 | apply 400 (C3) | `{"code":"SAVE10","total_amount":100000,"user_id":2}` + token | 400; khớp `ERROR` |
+| B-FR09-SC-06 | coupon-usage 200 | Tài khoản riêng: apply `VIP100` rồi `{"coupon_id":3}` | 200; khớp `USAGE_200` |
+| B-FR09-SC-07 | coupon-usage 401 | Không token, `{"coupon_id":3}` | 401; khớp `ERROR` |
