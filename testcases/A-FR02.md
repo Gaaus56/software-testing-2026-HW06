@@ -48,3 +48,28 @@
 | A-FR02-D-22 | EP | I16 | Tài khoản riêng `fr02.d22@eshop.test` | `{"email":"fr02.d22@eshop.test","password":"<1.000 ký tự A>"}` | Từ chối chung (400 / 401); không 500, phản hồi < 2 s |
 | A-FR02-D-23 | EP | Body rỗng | — | `{}` | Từ chối chung (400 / 401) |
 | A-FR02-D-24 | EP | Body không phải JSON hợp lệ | — | `{bad` (raw) | 400; không 500 |
+
+## 2. Chuyển trạng thái (State: khóa tài khoản theo SRS FR-02)
+
+**Máy trạng thái** ([Spec_Digest.md](Spec_Digest.md) mục A.5): `S0` (0 lần sai) → `S1` → `S2` → `L` (khóa 30 s) → `U` (hết khóa). Đăng nhập đúng khi chưa khóa đưa bộ đếm về `S0`.
+
+**Quy ước:**
+- Mỗi TC dùng **một tài khoản riêng**, đăng ký ở bước 0: `POST /api/register` `{"name":"FR02 Sxx","email":"fr02.s<xx>@eshop.test","password":"Valid@123"}`.
+- "Sai" là `POST /api/login` với `password: "Wrong@123"`; "Đúng" là với `password: "Valid@123"`.
+- `wait(n s)` là thời gian chờ giữa hai request (Postman: `setTimeout` trong pre-request, hoặc Newman `--delay-request`).
+- "Bị khóa" nghĩa là: mã 4xx, body `{"error": ...}`, **không** có `token`, thông báo phù hợp, không lộ chi tiết nguyên nhân.
+
+| ID | Chuyển trạng thái được phủ | Chuỗi request (sau bước 0) và thời gian chờ | Kỳ vọng từng bước (đặc tả) |
+|---|---|---|---|
+| A-FR02-S-01 | S0 → S1 | 1. Sai | 1. 401, từ chối chung |
+| A-FR02-S-02 | S0 → S1 → S2 (chưa khóa) | 1. Sai · 2. Sai · 3. Đúng | 1–2. 401 · 3. **200**, có token (2 lần sai chưa đủ để khóa) |
+| A-FR02-S-03 | S2 → L (khóa ở đúng lần sai thứ 3) | 1. Sai · 2. Sai · 3. Sai | 1–2. 401 · 3. Bị khóa (hoặc 401 và từ lần kế tiếp bị khóa) |
+| A-FR02-S-04 | L: đúng mật khẩu trong lúc khóa | 1–3. Sai × 3 · 4. Đúng ngay (wait 0 s) | 4. **Bị khóa**, không có token |
+| A-FR02-S-05 | L: vẫn khóa ở gần biên 30 s | 1–3. Sai × 3 · wait(**29 s**) · 4. Đúng | 4. Bị khóa |
+| A-FR02-S-06 | L → U: hết khóa đúng biên 30 s | 1–3. Sai × 3 · wait(**31 s**) · 4. Đúng | 4. **200**, có token |
+| A-FR02-S-07 | U → S0: đăng nhập đúng sau khóa đưa bộ đếm về 0 | 1–3. Sai × 3 · wait(31 s) · 4. Đúng · 5. Sai · 6. Sai · 7. Đúng | 4. 200 · 5–6. 401 · 7. **200** (bộ đếm đã về 0 ở bước 4) |
+| A-FR02-S-08 | S2 → S0: đúng ở lần thứ 3 đưa bộ đếm về 0 | 1. Sai · 2. Sai · 3. Đúng · 4. Sai · 5. Sai · 6. Đúng | 3. 200 · 4–5. 401 · 6. **200** |
+| A-FR02-S-09 | L: sai thêm trong lúc khóa không làm hỏng | 1–3. Sai × 3 · 4. Sai · wait(31 s) · 5. Đúng | 4. Bị khóa · 5. 200 (khóa 30 s tính từ lúc bị khóa) |
+| A-FR02-S-10 | Khóa theo từng tài khoản | 1–3. Sai × 3 với `fr02.s10a` · 4. Đúng với `fr02.s10b` (tài khoản khác) | 4. **200**: khóa của tài khoản A không ảnh hưởng tài khoản B |
+| A-FR02-S-11 | "Liên tiếp": sai xen kẽ đúng không cộng dồn | 1. Sai · 2. Đúng · 3. Sai · 4. Đúng · 5. Sai · 6. Sai · 7. Đúng | Mọi bước "Đúng" đều 200; không bị khóa vì chưa có 3 lần sai **liên tiếp** |
+| A-FR02-S-12 | Thông báo khi khóa không lộ nguyên nhân | 1–3. Sai × 3 · 4. Sai | 4. Thông báo "phù hợp" nhưng không xác nhận mật khẩu đúng hay sai |
