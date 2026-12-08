@@ -271,3 +271,40 @@ Số liệu được đếm tự động từ cột Nhãn ở mục 5.2.
 3. **Không nhận ra mâu thuẫn giữa hai tài liệu đặc tả** (SRS C3 và API spec 5.1): 1 TC (SEC-13).
 4. **Lấy schema từ mã** cho endpoint không có đặc tả: 1 TC (SC-06).
 5. **Trùng lặp**: 1 TC (S-09).
+
+---
+
+## 6. TC tự thêm (Bước 4: AI bỏ sót)
+
+Các TC dưới đây do sinh viên chọn từ danh sách ứng viên trong kế hoạch HW06; AI định dạng. Áp dụng quy ước O1c / O1c-auth / O5–O7 (mục 5.1).
+
+Mã do admin tạo qua `POST /api/admin/coupons` (chỉ để chuẩn bị, O5) phải thỏa SRS **FR-17**:
+- `discount_value` dương;
+- `min_order_amount` ≥ 0;
+- `max_uses_per_user` ≥ 1;
+- `code` duy nhất (dùng hậu tố `{{$timestamp}}`).
+
+### 6.1 Ứng viên đã bỏ (không có oracle rõ trong đặc tả)
+
+| Ứng viên | Lý do bỏ |
+|---|---|
+| Thiếu `total_amount` thì thông báo lỗi nói sai nguyên nhân (B6) | Đặc tả không quy định nội dung thông báo lỗi. Kiểm "4xx" thì đã có D-18 (O6) |
+| Mã hết hạn và tổng < min: thông báo nêu C3 thay vì C2 (B7) | Đặc tả chỉ nói "tất cả phải thỏa", không quy định thứ tự kiểm hay thông báo nào ưu tiên (O6) |
+| Mã fixed lớn hơn tổng đơn làm thành tiền âm (#101 ở HW02) | Công thức SRS `final = total − discount` **không có chặn dưới**. Tạo mã fixed 100.000 với min 0 rồi áp cho tổng 50.000 thì kết quả −50.000 **đúng nguyên văn công thức**. Ghi câu hỏi **Q8**: thành tiền có được âm không? |
+| Mã có `discount_value` = 0, mã có `max_uses_per_user` = 0 | Vi phạm FR-17 ngay khi tạo, tức là thuộc phạm vi FR-17 (của Ngọc ở HW02), không phải tiền điều kiện hợp lệ cho FR-09 (O5) |
+| Hai user cùng dùng một mã (C5 theo từng user) | Đã có S-05 |
+
+### 6.2 TC tự thêm
+
+| ID | Kỹ thuật | Tiền điều kiện | Chuỗi request | Kỳ vọng (đặc tả) | Vì sao AI bỏ sót |
+|---|---|---|---|---|---|
+| B-FR09-E-01 | Domain / BVA: percent ở biên trên 100% | Admin tạo mã `E01-…`: `percent`, `discount_value` 100, min 100.000, hạn 2099-12-31, 1 lượt | apply `{"code":"E01-…","total_amount":200000}` + token | **200**; `discount_amount` = 200.000; `final_amount` = 0 (200.000 × 100 / 100) | **Prompt** chỉ yêu cầu phân hoạch trên **mã seed** (10%, 20%), nên giá trị `discount_value` không được coi là tham số cần BVA. **Model** không tự nghĩ đến dữ liệu do admin tạo |
+| B-FR09-E-02 | State / BVA: C2 đúng ngày hết hạn | Admin tạo mã `E02-…` với `expired_at` = **hôm nay** (`YYYY-MM-DD`) | apply 200.000 | **4xx**: C2 yêu cầu "ngày hiện tại phải **trước** `expired_at`"; đúng ngày hết hạn thì không còn trước | **Model** sinh biên "hôm qua / ngày mai" (S-07, S-08) nhưng bỏ chính điểm biên. Lỗi kinh điển của BVA khi AI chọn giá trị "an toàn" hai bên biên |
+| B-FR09-E-03 | Domain / BVA: C3 với `min_order_amount` = 0 và tổng 0 | Admin tạo mã `E03-…`: `percent` 10, **min 0**, 1 lượt | apply `{"code":"E03-…","total_amount":0}` | **200**; `discount_amount` = 0; `final_amount` = 0 (C3: 0 ≥ 0 thỏa) | **Model** gắn cứng "tổng 0 là không hợp lệ" (D-15) vì chỉ xét mã seed có min > 0. Đặc điểm API: ngưỡng là **tham số của từng mã**, nên lớp tương đương của `total_amount` phụ thuộc vào mã |
+| B-FR09-E-04 | State: C5 tính **theo từng mã** | Tài khoản riêng | 1. apply `VIP100` 400.000 → 2. coupon-usage(3) → 3. apply + usage `VIP100` lần 2 (hết lượt VIP100) → 4. apply `SAVE10` 500.000 | 4. **200**: hết lượt VIP100 không ảnh hưởng SAVE10 (C5: "số lần đã dùng **mã này**") | **Model** sinh State theo từng mã độc lập, không thử **tương tác giữa hai mã**, tức là hai máy trạng thái trên cùng một user |
+| B-FR09-E-05 | Security / State: ghi lượt cho mã **đã bị xóa** | Admin tạo mã `E05-…` rồi xóa | coupon-usage `{"coupon_id":<id E05>}` + token user | **4xx** (O7: không thể dùng mã không còn tồn tại, tương tự SEC-09r) | **Model** chỉ thử `coupon_id` không bao giờ tồn tại (9999). Không nghĩ đến mã **từng** tồn tại; đây là chuyển trạng thái Exists → Deleted áp lên endpoint thứ hai |
+| B-FR09-E-06 | Security (C4 / SEC-02): token của user **đã bị xóa** | Đăng ký `fr09.e06@eshop.test`, đăng nhập lấy token, admin `DELETE /api/admin/users/:id` (chuẩn bị) | apply `{"code":"SAVE10","total_amount":500000}` với token cũ | **401**: C4 yêu cầu "người dùng phải có JWT Token hợp lệ". Người dùng không còn tồn tại thì không còn là người dùng đã đăng nhập | **Model** chỉ thử token rỗng / sai chữ ký (SEC-01, SEC-02). Bỏ qua token **đúng chữ ký nhưng không còn hợp lệ về nghiệp vụ**. Đặc điểm API: JWT không có `exp` và không kiểm user tồn tại (Spec_Digest A9) |
+
+**Câu hỏi làm rõ thêm:** Q8: `final_amount` có được âm khi mã fixed lớn hơn tổng đơn (min 0)?
+
+**Thống kê sau Bước 4:** 44 TC (sau audit) + **6 TC tự thêm** = **50 TC chạy cho FR-09**.
