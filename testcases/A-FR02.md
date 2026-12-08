@@ -73,3 +73,29 @@
 | A-FR02-S-10 | Khóa theo từng tài khoản | 1–3. Sai × 3 với `fr02.s10a` · 4. Đúng với `fr02.s10b` (tài khoản khác) | 4. **200**: khóa của tài khoản A không ảnh hưởng tài khoản B |
 | A-FR02-S-11 | "Liên tiếp": sai xen kẽ đúng không cộng dồn | 1. Sai · 2. Đúng · 3. Sai · 4. Đúng · 5. Sai · 6. Sai · 7. Đúng | Mọi bước "Đúng" đều 200; không bị khóa vì chưa có 3 lần sai **liên tiếp** |
 | A-FR02-S-12 | Thông báo khi khóa không lộ nguyên nhân | 1–3. Sai × 3 · 4. Sai | 4. Thông báo "phù hợp" nhưng không xác nhận mật khẩu đúng hay sai |
+
+## 3. Bảo mật (Security: SEC-01…07 phần áp dụng, SQL injection, brute force, không lộ nguyên nhân)
+
+**SEC áp dụng cho `POST /api/login`** ([Spec_Digest.md](Spec_Digest.md) mục 0 và A.6): SEC-01 (mật khẩu không ở dạng plaintext), SEC-05 (parameterized query), FR-02 "không để lộ chi tiết nguyên nhân", chống brute force bằng cơ chế khóa.
+- SEC-02, SEC-03 không áp dụng: đây là API công khai, không có quyền admin.
+- SEC-04: dữ liệu trả về được hiển thị lại trên UI, nên chỉ kiểm phần API trả gì.
+- SEC-06, SEC-07 thuộc FR-04, FR-03.
+
+| ID | Mục tiêu | Tiền điều kiện | Request (`POST /api/login`) | Kỳ vọng (đặc tả) |
+|---|---|---|---|---|
+| A-FR02-SEC-01 | SEC-01: response không lộ mật khẩu | — | `{"email":"test@eshop.com","password":"Test1234!"}` | 200; `user` **không có** trường `password`; toàn bộ body không chứa chuỗi `Test1234!` |
+| A-FR02-SEC-02 | SEC-01: không lộ trường nội bộ liên quan xác thực | — | Như SEC-01 | `user` không có `reset_token`, `login_attempts`, `locked_until` |
+| A-FR02-SEC-03 | SEC-01: mật khẩu không lưu plaintext (kiểm gián tiếp) | Admin đăng nhập lấy token | `GET /api/admin/users` (token admin) | Không bản ghi nào có `password` bằng chuỗi gốc (ví dụ `Test1234!`); nếu có trường mật khẩu thì là hash |
+| A-FR02-SEC-04 | SEC-05: SQLi bỏ qua mật khẩu ở `email` | — | `{"email":"test@eshop.com' --","password":"x"}` | Từ chối chung (401); **không** có token |
+| A-FR02-SEC-05 | SEC-05: SQLi luôn đúng ở `email` | — | `{"email":"' OR '1'='1","password":"' OR '1'='1"}` | Từ chối chung; không token; không 500 |
+| A-FR02-SEC-06 | SEC-05: SQLi ở `password` | — | `{"email":"test@eshop.com","password":"' OR 1=1 --"}` | Từ chối chung (401) |
+| A-FR02-SEC-07 | SEC-05: SQLi UNION / lỗi cú pháp không lộ thông tin CSDL | — | `{"email":"x' UNION SELECT 1,2,3 --","password":"x"}` | 4xx; body **không** chứa `SQLITE`, `syntax`, tên bảng / cột |
+| A-FR02-SEC-08 | SEC-05: kiểu dữ liệu object (NoSQL-style injection) | — | `{"email":{"$ne":null},"password":{"$ne":null}}` | Từ chối chung; không token; không 500 |
+| A-FR02-SEC-09 | Không lộ nguyên nhân: email không tồn tại vs sai mật khẩu | Tài khoản riêng `fr02.sec09@eshop.test` | 1. `{"email":"nobody.sec09@eshop.test","password":"Wrong@123"}` · 2. `{"email":"fr02.sec09@eshop.test","password":"Wrong@123"}` | Hai response **cùng mã và cùng thông báo** |
+| A-FR02-SEC-10 | Không lộ nguyên nhân qua thời gian phản hồi | — | Lặp 10 lần mỗi loại như SEC-09 | Chênh lệch thời gian trung bình không đủ để phân biệt (< 50 ms) |
+| A-FR02-SEC-11 | Brute force: khóa kích hoạt, chặn đoán tiếp | Tài khoản riêng `fr02.sec11` | 5 lần sai liên tiếp, rồi 1 lần **đúng** | Từ lần thứ 4 trở đi bị khóa; lần đúng cuối cũng bị từ chối (đang khóa) |
+| A-FR02-SEC-12 | Brute force: email chưa đăng ký không làm lộ tài khoản qua khóa | — | 5 lần sai với `ghost.sec12@eshop.test` (chưa đăng ký) | Mọi response **giống** khi sai với tài khoản có thật (không có thông báo "bị khóa" chỉ dành cho tài khoản tồn tại) |
+| A-FR02-SEC-13 | Token đăng nhập dùng được cho API cần xác thực | — | 1. Login đúng lấy `token` · 2. `GET /api/users/me` với `Bearer <token>` | 2. 200, đúng user đã đăng nhập |
+| A-FR02-SEC-14 | Token không cấp quyền cao hơn vai trò | Login `test@eshop.com` | `GET /api/admin/users` với token user | **403** (token user không được truy cập API admin) |
+| A-FR02-SEC-15 | Header lạ / giả mạo không ảnh hưởng xác thực | — | Login sai mật khẩu kèm header `X-Forwarded-For: 127.0.0.1`, `X-Student-Id: 23120017` | Vẫn 401; header không bỏ qua được kiểm tra |
+| A-FR02-SEC-16 | Không phản xạ dữ liệu người dùng trong lỗi (SEC-04 phía API) | — | `{"email":"<script>alert(1)</script>@x.com","password":"x"}` | 4xx; body lỗi **không** lặp lại nguyên chuỗi `<script>` |
