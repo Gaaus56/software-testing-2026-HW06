@@ -279,3 +279,34 @@ Cách đếm: "TC chạy sau audit" = VALID + bản sửa. Số liệu được 
 5. **Trùng lặp** giữa các nhóm: 4 TC (SEC-11, SC-02, SC-07, SC-10).
 6. **Oracle không kiểm được bằng assertion** ("thông báo phù hợp", "giống khi …" mà không nói so với gì): 2 TC (S-12, SEC-12).
 7. **Kỳ vọng theo mã thay vì đặc tả** (chốt 403 cho khóa): 1 TC (SC-08).
+
+---
+
+## 6. TC tự thêm (Bước 4: AI bỏ sót)
+
+- Ý tưởng lấy từ kinh nghiệm HW02 / HW04 / HW05 và từ bảng "đặc tả nói / mã làm" ([Spec_Digest.md](Spec_Digest.md) A.7).
+- Sinh viên chọn danh sách; AI định dạng thành TC.
+- Áp dụng cùng quy ước oracle O1–O6 (mục 5.1). `MSG_GENERIC` lấy từ D-03.
+
+**Ứng viên đã cân nhắc nhưng không đưa vào:**
+
+| Ứng viên | Lý do bỏ |
+|---|---|
+| Hết khóa rồi sai 1 lần bị khóa lại ngay (HW05) | SRS ghi "sai từ 3 lần trở lên **liên tiếp**". Sau khi hết khóa, lần sai kế tiếp là lần thứ 4 liên tiếp, nên khóa lại **có thể đúng** theo đặc tả. Không có oracle rõ ràng, nên ghi thành câu hỏi làm rõ **Q2** |
+| JWT giả mạo bằng khóa bí mật viết cứng | Phải gọi API cần xác thực khác để kiểm (vi phạm O5) |
+| Email trùng khi đăng ký | Hành vi quan sát được qua login giống nhau dù đặc tả có được tuân thủ hay không, nên không phân biệt được |
+
+| ID | Kỹ thuật | Tiền điều kiện | Request (`POST /api/login`) | Kỳ vọng (đặc tả) | Vì sao AI bỏ sót |
+|---|---|---|---|---|---|
+| A-FR02-E-01 | Security: leo quyền qua mass assignment | — | `{"email":"test@eshop.com","password":"Test1234!","role":"admin"}` | 200; `user.role` = `"user"`; payload JWT có `role` = `"user"`: trường `role` từ client bị bỏ qua (SEC-03 / SEC-06: quyền không được lấy từ dữ liệu client) | **Prompt** chỉ liệt kê "SQLi, brute force, thông báo lỗi", không nhắc leo quyền. **Model** sinh TC theo đúng các trường có trong spec (`email`, `password`), không thử trường thừa |
+| A-FR02-E-02 | State + Security: mass assignment bộ đếm khóa | Tài khoản riêng `fr02.e02@eshop.test` | 1. Sai · 2. Sai · 3. Sai kèm `"login_attempts":0,"locked_until":null` trong body · 4. Đúng (wait 0 s) | 4. **Bị khóa** (O2): client không reset được bộ đếm bằng cách gửi trường nội bộ | **Đặc điểm API:** response login lộ tên trường `login_attempts`, `locked_until` (A6), tạo gợi ý tấn công mà AI không nối với nhóm State. **Model** sinh State và Security tách rời, không kết hợp |
+| A-FR02-E-03 | State + Security: vượt khóa bằng biến thể hoa/thường | Tài khoản riêng `fr02.e03@eshop.test`; 3 lần sai → khóa | 4. `{"email":"FR02.E03@ESHOP.TEST","password":"Valid@123"}` | 4. **Không** có token (vẫn khóa, hoặc 401 `MSG_GENERIC`): biến thể email không được mở đường vòng qua khóa | **Model** coi hoa/thường là bài toán Domain (D-10) và State là bài toán đếm, không ghép hai thứ thành kịch bản vượt khóa. **Prompt** không yêu cầu "thử vượt khóa" |
+| A-FR02-E-04 | State + Security: vượt khóa bằng khoảng trắng | Tài khoản riêng `fr02.e04@eshop.test`; 3 lần sai → khóa | 4. `{"email":" fr02.e04@eshop.test ","password":"Valid@123"}` | 4. Không có token | Như E-03 |
+| A-FR02-E-05 | Security (SEC-01): JWT không chứa dữ liệu nhạy cảm | — | Như D-01; giải mã phần 2 của `token` (base64url) | Payload **không** có `password`, `email`, `reset_token`; chỉ định danh (`id`) và vai trò (`role`) | **Model** chỉ áp SEC-01 lên body response, quên rằng JWT là **dữ liệu đọc được** (chỉ ký, không mã hóa) |
+| A-FR02-E-06 | Domain: mật khẩu Unicode có dấu tiếng Việt | Đăng ký tài khoản `fr02.e06@eshop.test` / `Mật@Khẩu1` | `{"email":"fr02.e06@eshop.test","password":"Mật@Khẩu1"}` | **200**, có token (mật khẩu hợp lệ theo FR-01: ≥ 8 ký tự, có hoa, thường, số, ký tự đặc biệt) | **Model** sinh lớp mật khẩu theo ASCII (`Test1234!`), bỏ qua đặc thù hệ thống tiếng Việt và lỗi chuẩn hóa / mã hóa UTF-8 |
+| A-FR02-E-07 | Domain: sai `Content-Type` | — | Body `email=test%40eshop.com&password=Test1234%21`, header `Content-Type: application/x-www-form-urlencoded` | 4xx, không có token (API spec: body là JSON) | **Model** luôn dùng JSON như ví dụ trong spec, không xét **header** là một tham số cần phân hoạch |
+| A-FR02-E-08 | Security: ký tự điều khiển (null byte) trong email | — | `{"email":"test@eshop.com\u0000","password":"Test1234!"}` | 401 `MSG_GENERIC` (không khớp tài khoản); không 500; không có token | **Model** sinh SQLi dạng chuỗi kinh điển, bỏ qua ký tự điều khiển có thể làm lệch so khớp chuỗi giữa tầng ứng dụng và CSDL |
+
+**Câu hỏi làm rõ thêm:** Q2: sau khi hết khóa, bộ đếm sai có được đặt lại về 0 không?
+
+**Thống kê sau Bước 4:** 49 TC (sau audit) + **8 TC tự thêm** = **57 TC chạy cho FR-02**.
