@@ -222,3 +222,83 @@ Không có API nào đặt `is_active = 0`. Trạng thái "tắt" chỉ đạt �
 | B10 | SEC-05 | Parameterized ✔ | — | — |
 | B11 | API spec không có coupon-usage | Endpoint tồn tại, dùng được | — | — |
 | B12 | `final_amount = total − discount` không âm (suy từ nghiệp vụ) | Mã fixed không chặn `discount > total`. Với mã seed thì min ≥ giá trị nên không xảy ra; mã do admin tạo (FR-17) với min nhỏ thì thành tiền âm | (cần tạo mã bằng `POST /api/admin/coupons`) | #101 |
+
+---
+
+## C. FR-16 Import sản phẩm — `POST /api/admin/import-products`
+
+### C.1 Request
+
+| Mục | Giá trị |
+|---|---|
+| Method / URL | `POST {{baseUrl}}/api/admin/import-products` |
+| Header | `Content-Type: application/json`; `Authorization: Bearer <token admin>` (spec 6: "tất cả API dưới đây yêu cầu … tài khoản phải có quyền Admin") |
+| Body (spec 6.3) | `{"products": [{"name": "SP 1", "price": 10000, "description": "Mô tả 1", "imageUrl": "", "category_id": 1}]}`. Web Admin tự chuyển file CSV thành mảng JSON này; API nhận JSON |
+
+Các ràng buộc **ở mức file CSV** của SRS (đuôi `.csv`, dòng header `name,price,description,imageUrl,category_id`, RFC 4180 dấu phẩy trong nháy kép) do trang Web Admin xử lý trước khi gọi API. Qua API chỉ kiểm được **ràng buộc theo dòng** và **rollback**. Những ràng buộc file đã báo ở HW02/HW04 (#104, #105, #106), nên ngoài phạm vi API.
+
+### C.2 Tham số và ràng buộc
+
+| Tham số | Ràng buộc theo đặc tả | Lớp gợi ý |
+|---|---|---|
+| `products` | Mảng các dòng sản phẩm; không rỗng (suy từ "báo cáo bao nhiêu dòng thành công") | Mảng 1 dòng; nhiều dòng; mảng rỗng; không phải mảng (object, chuỗi, null); thiếu trường; mảng rất lớn |
+| `name` | **Không được rỗng** (SRS); ≤ 255 ký tự (FR-15 dùng chung bảng `products`) | Có; rỗng `""`; thiếu; chỉ khoảng trắng; 255 / 256 ký tự; có HTML / ký tự đặc biệt; trùng tên sản phẩm có sẵn |
+| `price` | **Số dương** (SRS) | > 0 (1, 10000); **0**; **âm**; thập phân; chuỗi số `"100"`; chuỗi chữ `"abc"`; thiếu; null; rất lớn |
+| `description`, `imageUrl` | Không ràng buộc riêng | Có; rỗng; thiếu; HTML |
+| `category_id` | Danh mục tồn tại (suy từ FR-14 / FR-15) | 1–3 (có); 999 (không có); thiếu; 0; âm; chuỗi |
+| Token | Admin (SEC-02, SEC-03) | Admin; **user thường**; thiếu; sai; token admin của tài khoản đã bị xóa |
+| Tính nguyên tử | **Có lỗi ở bất kỳ dòng nào → rollback toàn bộ** (all-or-nothing) | Tất cả đúng; 1 dòng lỗi ở đầu / giữa / cuối; tất cả lỗi |
+
+### C.3 Mã phản hồi
+
+| Tình huống | Đặc tả | Mã làm (kiểm chứng) |
+|---|---|---|
+| Admin, mọi dòng hợp lệ | Thành công; báo số dòng thành công | 200 `{"message":"Import hoàn tất: n/n …","inserted":n,"errors":[]}` |
+| Có dòng lỗi | **Rollback**, báo rõ số dòng lỗi và lý do; không thêm gì | **200**, các dòng đúng **vẫn được thêm**, `errors` chỉ liệt kê dòng thiếu tên |
+| `products` rỗng / không phải mảng | Lỗi | 400 "Không có dữ liệu để import" ✔ |
+| Thiếu token | 401 (SEC-02) | 401 `Unauthorized` ✔ |
+| Token sai | 401 / 403 | 403 `Forbidden` |
+| **Token user thường** | **403** (SEC-03) | **200, import thành công** |
+
+### C.4 Schema response
+
+200:
+```json
+{ "message": "string", "inserted": "integer >= 0", "errors": ["string, dạng 'Hàng <n>: <lý do>'"] }
+```
+Đặc tả SRS: báo cáo **bao nhiêu dòng thành công, bao nhiêu dòng lỗi và lý do**. Khi có lỗi phải rollback, nên `inserted` phải là 0. Lỗi: `{"error": "string"}`.
+
+Số hàng trong thông báo lỗi là `index + 2` (đếm như file CSV có dòng header). Ví dụ phần tử thứ 2 của mảng được báo là "Hàng 3".
+
+### C.5 Máy trạng thái (trạng thái của bảng `products` quanh một lần import)
+
+```
+ [DB có N sản phẩm] --import k dòng, tất cả hợp lệ--> [DB có N + k]
+ [DB có N sản phẩm] --import có ≥ 1 dòng lỗi-------> [DB vẫn N] (rollback)
+ [DB có N] --import bởi user thường / không token--> [DB vẫn N] (từ chối)
+```
+
+Kiểm bằng `GET /api/products` **trước và sau** mỗi lần import (đếm số dòng, tìm tên vừa import).
+
+### C.6 SEC áp dụng
+
+| SEC | Cách kiểm qua API |
+|---|---|
+| SEC-02 | Không token / token sai → từ chối, DB không đổi |
+| SEC-03 | Token user thường (`test@eshop.com`) → **403**, DB không đổi |
+| SEC-04 | `name` / `description` chứa `<script>` được lưu và trả nguyên văn qua `GET /api/products`. Escape là trách nhiệm của UI; ghi nhận để TC FR-05 / UI dùng |
+| SEC-05 | `name` chứa `'); DROP TABLE products; --` được lưu như chuỗi, bảng không bị ảnh hưởng (mã dùng prepared statement) |
+
+### C.7 Đặc tả nói / mã làm
+
+| # | Đặc tả nói | Mã làm (`server.js`) | Kiểm chứng 08/12 | Issue đã có |
+|---|---|---|---|---|
+| C1 | Chỉ Admin (spec 6, SEC-03) | Chỉ `authenticateToken`, **không kiểm `role`** | Token `test@eshop.com` import thành công (200, `inserted: 1`) | #107 |
+| C2 | Lỗi ở bất kỳ dòng nào → **rollback** | Không có transaction; dòng đúng vẫn `INSERT` | 4 dòng (1 thiếu tên): `inserted: 3`, DB tăng 3 | #102 |
+| C3 | `price` phải là **số dương** | Không kiểm `price` | `price: -5` và `price: "abc"` được lưu (DB có giá `-5`, `"abc"`) | #103 |
+| C4 | Báo rõ lý do từng dòng lỗi | Chỉ báo lỗi thiếu tên; giá sai không bị coi là lỗi | `errors` chỉ có "Hàng 3: Thiếu tên sản phẩm" | #103 |
+| C5 | `category_id` hợp lệ (suy luận) | `category_id || 1`, không kiểm tồn tại | `category_id: 999` → 200 | #108 |
+| C6 | `name` ≤ 255 (FR-15) | Không kiểm độ dài | (HW04: 256 ký tự được import) | #109 |
+| C7 | Có lỗi thì không nên trả 200 thành công | Luôn 200 khi mảng không rỗng | 200 "Import hoàn tất: 3/4" | #102 |
+| C8 | Token sai (SEC-02) | 403 `Forbidden` (không phải 401) | 403 | — |
+| C9 | SEC-05 | Prepared statement ✔ | — | — |
