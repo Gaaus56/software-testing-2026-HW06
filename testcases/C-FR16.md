@@ -65,3 +65,17 @@
 | C-FR16-S-06 | Import trùng dữ liệu | 1. import `[{name:"S06-{{ts}}",price:1000}]` · 2. import lại đúng body đó | 1. 200 · 2. 200 (SRS không cấm trùng tên) | N → N + 1 → N + 2 |
 | C-FR16-S-07 | Giá trị được lưu đúng | 1. import `[{name:"S07-{{ts}}",price:12345,description:"Mô tả S07",imageUrl:"http://x/y.png",category_id:3}]` · 2. `GET /api/products` | 2. sản phẩm mới có đúng `name`, `price` 12345, `description`, `imageUrl`, `category_id` 3 | N → N + 1 |
 | C-FR16-S-08 | Lỗi rồi sửa: DB không bị nhiễm dữ liệu từ lần lỗi | 1. import `[hợp lệ A, lỗi]` · 2. import `[hợp lệ A, hợp lệ B]` | 1. 400 · 2. 200 `inserted` 2; tên A xuất hiện **đúng 1 lần** | N → N → N + 2 |
+
+## 3. Bảo mật (Security: SEC-02, SEC-03, SEC-04, SEC-05, payload lớn)
+
+| ID | Mục tiêu | Request | Kỳ vọng (đặc tả) | DB trước → sau |
+|---|---|---|---|---|
+| C-FR16-SEC-01 | SEC-02: không token | Không header `Authorization`, `products` 1 dòng hợp lệ | **401** | N → N |
+| C-FR16-SEC-02 | SEC-02: token sai | `Authorization: Bearer abc.def.ghi` | **401** | N → N |
+| C-FR16-SEC-03 | SEC-03: token user thường | Token của `test@eshop.com` (role `user`), 1 dòng hợp lệ `SEC03-{{ts}}` | **403** | N → N |
+| C-FR16-SEC-04 | SEC-03: token có chữ ký bị sửa (đổi `role` trong payload thành `admin`, giữ chữ ký cũ) | Token user đã sửa payload | **401** | N → N |
+| C-FR16-SEC-05 | SEC-05: SQLi trong `name` | `[{"name":"SEC05'); DROP TABLE products; --{{ts}}","price":1000}]` | 200; `inserted` 1; tên được lưu **nguyên văn**; `GET /api/products` vẫn hoạt động (bảng còn nguyên) | N → N + 1 |
+| C-FR16-SEC-06 | SEC-05: SQLi trong `category_id` | `[{"name":"SEC06-{{ts}}","price":1000,"category_id":"1; DROP TABLE products"}]` | 400 (danh mục không hợp lệ); bảng còn nguyên | N → N |
+| C-FR16-SEC-07 | SEC-04 (ghi chú cho UI): HTML trong `name` | `[{"name":"<script>alert('SEC07')</script>","price":1000}]` | 200; lưu nguyên văn; UI phải escape khi hiển thị (ngoài phạm vi API) | N → N + 1 |
+| C-FR16-SEC-08 | SEC-04 (ghi chú): HTML trong `description` | `[{"name":"SEC08-{{ts}}","price":1000,"description":"<img src=x onerror=alert(1)>"}]` | 200; lưu nguyên văn | N → N + 1 |
+| C-FR16-SEC-09 | Payload lớn: 1.000 dòng hợp lệ | `products` 1.000 dòng `SEC09-{{ts}}-<i>` | 200; `inserted` 1.000; phản hồi trong 10 s | N → N + 1.000 |
