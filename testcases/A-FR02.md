@@ -148,3 +148,134 @@
 | A-FR02-SC-09 | 400: body không phải JSON | Raw `{bad`, `Content-Type: application/json` | Status 400; body **JSON** khớp `ERROR` (không phải trang HTML) |
 | A-FR02-SC-10 | 400: thiếu trường bắt buộc | `{"email":"test@eshop.com"}` | Status 400; body khớp `ERROR` |
 | A-FR02-SC-11 | Header bảo mật tối thiểu | Như SC-01 | Không có header lộ công nghệ (`X-Powered-By`) |
+
+---
+
+## 5. Audit (Bước 3, human review)
+
+Cách làm: AI (Claude Code) đề xuất nhãn, lý do và bản sửa; sinh viên Trần Thanh An (23120017) duyệt, đổi nhãn nếu không đồng ý, và chịu trách nhiệm về bộ TC cuối cùng. Căn cứ: README EShop FR-02, FR-01, mục 9 SEC; API spec 1.2; README nhóm mục 8.1 (test case chỉ nhắm nhóm endpoint của FR mình chọn).
+
+### 5.1 Quy ước oracle chốt khi audit (đặc tả bỏ ngỏ)
+
+| # | Quyết định | Căn cứ |
+|---|---|---|
+| O1 | **Sai thông tin đăng nhập** (email không tồn tại, sai mật khẩu, thiếu / rỗng / sai kiểu / sai định dạng) → **401** với **cùng một thông báo** như khi email không tồn tại (gọi là `MSG_GENERIC`, lấy từ response của D-03 trong cùng lần chạy); không có `token` | FR-02 "trả về thông báo lỗi phù hợp; không để lộ chi tiết nguyên nhân". API spec chỉ định nghĩa 200, không có 400 cho đầu vào, nên mọi lần đăng nhập không thành công phải trông giống nhau |
+| O2 | **Đang khóa** → mã 4xx (không phải 2xx), body có thông báo lỗi, **không** có `token`. **Không** chốt cụ thể 403 | SRS chỉ nói "thông báo lỗi phù hợp"; không nêu mã |
+| O3 | **JSON hỏng** → 400, không 500, **không lộ stack trace / đường dẫn máy chủ** | Lỗi cú pháp không phải "đăng nhập sai"; nguyên tắc FR-02 không lộ chi tiết |
+| O4 | Mốc 30 s tính từ lúc nhận response của **lần sai thứ 3**; dung sai ±1 s | SRS FR-02 "khóa 30 giây" |
+| O5 | Chỉ kiểm qua `POST /api/login`. Endpoint của FR khác chỉ dùng để chuẩn bị dữ liệu (`POST /api/register`) | README nhóm 8.1 |
+| O6 | Yêu cầu không có trong đặc tả (RFC, `exp` của JWT, header `X-Powered-By`, ngưỡng thời gian) **không** làm oracle. Nếu đáng chú ý thì ghi thành "câu hỏi / khuyến nghị", không thành TC | Oracle phải truy vết được về đặc tả (ISTQB FL §1.4, test basis) |
+
+### 5.2 Nhãn từng TC
+
+`→` là bản sửa (ID thêm hậu tố `r`). TC INVALID không có bản sửa thì bị loại khỏi bộ chạy.
+
+**Domain**
+
+| ID | Nhãn | Lý do | Bản sửa |
+|---|---|---|---|
+| D-01 | VALID | Đúng V1+V2; kỳ vọng "không có `password`" theo SEC-01 | — |
+| D-02 | VALID | Lớp admin; `role` kiểm được | — |
+| D-03 | VALID | I1, 401 thông báo chung; làm mốc `MSG_GENERIC` | — |
+| D-04 | INCOMPLETE | Kỳ vọng "400 / 401" hai nghĩa; không so thông báo | → **D-04r**: 401, `error` = `MSG_GENERIC`, không `token` |
+| D-05 | INCOMPLETE | Như D-04 | → **D-05r**: như D-04r |
+| D-06 | INCOMPLETE | Như D-04 | → **D-06r**: như D-04r |
+| D-07 | INCOMPLETE | Như D-04 | → **D-07r**: như D-04r |
+| D-08 | INCOMPLETE | Như D-04 | → **D-08r**: như D-04r và không 500 |
+| D-09 | INCOMPLETE | Như D-04 | → **D-09r**: như D-08r |
+| D-10 | INVALID | Kỳ vọng "không phân biệt hoa/thường theo chuẩn email" là **giả định của AI**: SRS không quy định (O6) | Loại. Ghi câu hỏi làm rõ Q1: "Email đăng nhập có phân biệt hoa/thường?" |
+| D-11 | INVALID | Kỳ vọng hai nghĩa ("thành công **hoặc** từ chối") nên không dùng làm oracle được | → **D-11r**: email có khoảng trắng đầu/cuối là sai định dạng (FR-01 "định dạng hợp lệ") → 401, `MSG_GENERIC` |
+| D-12 | INVALID | Giới hạn 254 lấy từ RFC, không có trong SRS (O6); cần đăng ký email dài | → **D-12r**: email dài 300 ký tự chưa đăng ký → 401 `MSG_GENERIC`, không 500 (độ bền đầu vào) |
+| D-13 | INVALID | Như D-12 (biên RFC) | Gộp vào D-12r |
+| D-14 | VALID | I10 trên tài khoản riêng; so thông báo với D-03 | — |
+| D-15 | INCOMPLETE | "400 / 401" | → **D-15r**: 401 `MSG_GENERIC` |
+| D-16 | INCOMPLETE | "400 / 401" | → **D-16r**: 401 `MSG_GENERIC` |
+| D-17 | INCOMPLETE | "400 / 401" | → **D-17r**: 401 `MSG_GENERIC`, không 500 |
+| D-18 | VALID | Mật khẩu phân biệt hoa/thường (so khớp chính xác mật khẩu đã lưu) | — |
+| D-19 | VALID | Không tự cắt khoảng trắng trong mật khẩu | — |
+| D-20 | INVALID | Áp luật độ dài **đăng ký** (FR-01) cho **đăng nhập**; thực chất trùng D-01 | Loại |
+| D-21 | INVALID | Mật khẩu 7 ký tự chỉ là "sai mật khẩu", trùng D-14 | Loại |
+| D-22 | INCOMPLETE | Ngưỡng "< 2 s" là con số AI tự đặt (O6) | → **D-22r**: 401 `MSG_GENERIC`, không 500 |
+| D-23 | INCOMPLETE | "400 / 401" | → **D-23r**: 401 `MSG_GENERIC` |
+| D-24 | VALID | JSON hỏng → 400, không 500 (O3) | — |
+
+**State**
+
+| ID | Nhãn | Lý do | Bản sửa |
+|---|---|---|---|
+| S-01 | VALID | S0 → S1, tài khoản riêng | — |
+| S-02 | VALID | 2 lần sai chưa khóa (SRS "từ 3 lần trở lên") | — |
+| S-03 | INVALID | Kỳ vọng hai nghĩa ở bước 3; điều cần kiểm (đã khóa sau 3 lần sai) được S-04 kiểm rõ hơn | Gộp vào S-04 |
+| S-04 | VALID | Đúng mật khẩu trong lúc khóa bị từ chối (O2) | — |
+| S-05 | INCOMPLETE | Không nói mốc tính 29 s | → **S-05r**: chờ 29 s tính từ response lần sai thứ 3 (O4) → bị khóa |
+| S-06 | INCOMPLETE | Như S-05; 31 s cần dung sai | → **S-06r**: chờ 31 s từ response lần sai thứ 3 → 200 có token |
+| S-07 | VALID | Hết khóa + đăng nhập đúng đưa bộ đếm về 0 | — |
+| S-08 | VALID | Đúng ở lần 3 đưa bộ đếm về 0 | — |
+| S-09 | INVALID | Giả định "sai thêm trong lúc khóa không gia hạn khóa" không có trong SRS (O6) | → **S-09r**: sai thêm trong lúc khóa → bị khóa, không có token (bỏ bước 5) |
+| S-10 | VALID | Khóa theo từng tài khoản | — |
+| S-11 | VALID | "Liên tiếp" đúng như SRS | — |
+| S-12 | INVALID | "Thông báo phù hợp" không kiểm được bằng assertion | → **S-12r**: trong lúc khóa, gửi 1 lần **sai** rồi 1 lần **đúng**: hai response cùng status và cùng `error` (không lộ mật khẩu đúng hay sai) |
+
+**Security**
+
+| ID | Nhãn | Lý do | Bản sửa |
+|---|---|---|---|
+| SEC-01 | VALID | SEC-01: không trả mật khẩu | — |
+| SEC-02 | VALID | Không lộ trường xác thực nội bộ (`reset_token` là bí mật đặt lại mật khẩu) | — |
+| SEC-03 | INVALID | Gọi `GET /api/admin/users` (FR-19) để kiểm; ngoài phạm vi FR-02 (O5) | Loại; phần kiểm được đã nằm trong SEC-01 |
+| SEC-04 | VALID | SEC-05 | — |
+| SEC-05 | VALID | SEC-05 | — |
+| SEC-06 | VALID | SEC-05 | — |
+| SEC-07 | VALID | SEC-05, không lộ lỗi CSDL | — |
+| SEC-08 | VALID | Kiểu object không gây 500 hay bỏ qua kiểm tra | — |
+| SEC-09 | VALID | FR-02 "không để lộ chi tiết nguyên nhân" | — |
+| SEC-10 | INVALID | Ngưỡng 50 ms tự đặt (O6), đo trên localhost không ổn định | Loại; ghi khuyến nghị K1 |
+| SEC-11 | INVALID | Trùng S-04 + S-09r; kỳ vọng "từ lần thứ 4" mô tả lại cùng chuyển trạng thái | Loại (đã phủ) |
+| SEC-12 | INCOMPLETE | Ý đúng (dò email qua cơ chế khóa) nhưng không nói so với cái gì | → **SEC-12r**: chạy 2 chuỗi 4 lần sai: (a) email chưa đăng ký, (b) tài khoản riêng có thật. Response thứ *k* của hai chuỗi phải **cùng status và cùng `error`** |
+| SEC-13 | INVALID | Kiểm `GET /api/users/me` (FR-04); là kiểm chức năng, ngoài phạm vi (O5) | Loại |
+| SEC-14 | INVALID | Kiểm API admin (FR-19, SEC-03); ngoài phạm vi (O5) | Loại |
+| SEC-15 | INCOMPLETE | `X-Forwarded-For` không có căn cứ trong đặc tả | → **SEC-15r**: login sai mật khẩu kèm `Authorization: Bearer <token admin hợp lệ>` → vẫn 401 `MSG_GENERIC` (token không thay được mật khẩu) |
+| SEC-16 | VALID | Lỗi không phản xạ dữ liệu người dùng (thông báo chung của FR-02) | — |
+
+**Schema**
+
+| ID | Nhãn | Lý do | Bản sửa |
+|---|---|---|---|
+| SC-01 | VALID | `LOGIN_200` với `additionalProperties: false` | — |
+| SC-02 | INVALID | Trùng SC-01 (schema đã cấm trường thừa) | Loại |
+| SC-03 | VALID | Giá trị khớp email đã gửi | — |
+| SC-04 | VALID | Schema cho admin | — |
+| SC-05 | INCOMPLETE | Yêu cầu `exp` không có trong đặc tả (O6) | → **SC-05r**: payload JWT có `id` = `user.id`, `role` = `user.role` (bỏ `exp`; ghi khuyến nghị K2) |
+| SC-06 | VALID | `ERROR` cho 401 | — |
+| SC-07 | INVALID | Trùng SEC-09 | Loại |
+| SC-08 | INCOMPLETE | Chốt **403** là kỳ vọng **theo mã**, không theo đặc tả | → **SC-08r**: 4xx (không 2xx), body khớp `ERROR`, không `token` (O2) |
+| SC-09 | INCOMPLETE | Yêu cầu "body JSON" không có trong đặc tả | → **SC-09r**: 400; body **không** chứa stack trace / đường dẫn máy chủ (`node_modules`, `at `, `D:\`) (O3) |
+| SC-10 | INVALID | Kỳ vọng 400 mâu thuẫn O1 (thiếu trường là đăng nhập sai → 401); trùng D-16r | Loại |
+| SC-11 | INVALID | `X-Powered-By` không có trong đặc tả (O6) | Loại; ghi khuyến nghị K3 |
+
+**Câu hỏi làm rõ / khuyến nghị (không chạy, ghi trong report):**
+- Q1: email đăng nhập có phân biệt hoa/thường?
+- K1: thời gian phản hồi không nên phân biệt email có / không tồn tại.
+- K2: JWT nên có `exp`.
+- K3: ẩn header `X-Powered-By`.
+
+### 5.3 Thống kê nhãn
+
+| Nhóm | Số TC AI sinh | VALID | INCOMPLETE | INVALID | Bản sửa (`r`) | Loại / gộp | TC chạy sau audit |
+|---|---|---|---|---|---|---|---|
+| Domain (D) | 24 | 7 | 11 | 6 | 13 (11 INCOMPLETE + D-11r, D-12r) | Loại D-10, D-20, D-21; gộp D-13 vào D-12r | 20 |
+| State (S) | 12 | 7 | 2 | 3 | 4 (S-05r, S-06r, S-09r, S-12r) | Gộp S-03 vào S-04 | 11 |
+| Security (SEC) | 16 | 9 | 2 | 5 | 2 (SEC-12r, SEC-15r) | Loại SEC-03, 10, 11, 13, 14 | 11 |
+| Schema (SC) | 11 | 4 | 3 | 4 | 3 (SC-05r, SC-08r, SC-09r) | Loại SC-02, 07, 10, 11 | 7 |
+| **Tổng** | **63** | **27 (43%)** | **18 (29%)** | **18 (29%)** | **22** | **12 loại + 2 gộp** | **49** |
+
+Cách đếm: "TC chạy sau audit" = VALID + bản sửa. Số liệu được đếm tự động từ cột Nhãn ở mục 5.2.
+
+**Lỗi AI hay mắc trong lần sinh này:**
+1. **Kỳ vọng hai nghĩa** ("400 / 401", "thành công hoặc từ chối"): 12 TC (D-04…09, D-11, D-15…17, D-23, S-03).
+2. **Tự đặt yêu cầu ngoài đặc tả** (RFC 254, ngưỡng thời gian, `exp`, `X-Powered-By`, `X-Forwarded-For`, "không phân biệt hoa/thường", "không gia hạn khóa", "body lỗi phải JSON"): 10 TC (D-10, D-12, D-13, D-22, S-09, SEC-10, SEC-15, SC-05, SC-09, SC-11).
+3. **Áp sai yêu cầu của FR khác** (luật mật khẩu đăng ký FR-01 cho đăng nhập): 2 TC (D-20, D-21).
+4. **Ra ngoài phạm vi endpoint** (gọi API của FR-04 / FR-19): 3 TC (SEC-03, SEC-13, SEC-14).
+5. **Trùng lặp** giữa các nhóm: 4 TC (SEC-11, SC-02, SC-07, SC-10).
+6. **Oracle không kiểm được bằng assertion** ("thông báo phù hợp", "giống khi …" mà không nói so với gì): 2 TC (S-12, SEC-12).
+7. **Kỳ vọng theo mã thay vì đặc tả** (chốt 403 cho khóa): 1 TC (SC-08).
