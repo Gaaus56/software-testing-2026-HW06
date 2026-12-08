@@ -82,3 +82,28 @@
 | B-FR09-S-07 | Mã tạo với hạn đã qua (C2) | 1. Admin tạo mã `S07-…` hạn = hôm qua · 2. User apply 200.000 | 2. **400** (hết hạn) |
 | B-FR09-S-08 | Mã còn hạn đến ngày mai (C2) | 1. Admin tạo mã `S08-…` hạn = ngày mai · 2. User apply 200.000 | 2. **200** |
 | B-FR09-S-09 | Expired không bao giờ dùng được, kể cả khi chưa dùng lượt nào | User mới apply `EXPIRED` 500.000 | **400** (C2) |
+
+## 3. Bảo mật (Security: C4 / SEC-02, IDOR, SEC-05, toàn vẹn lượt dùng)
+
+**Áp dụng:**
+- **C4 / SEC-02:** API có tính bảo mật phải yêu cầu JWT hợp lệ.
+- **IDOR:** `user_id` trong body không được dùng để tác động lên user khác.
+- **SEC-05:** parameterized query.
+- **Toàn vẹn C5:** `coupon-usage` chỉ ghi lượt hợp lệ.
+- **Tổng đơn hàng do client sửa:** C3 dùng "tổng đơn hàng".
+
+| ID | Mục tiêu | Tiền điều kiện | Request | Kỳ vọng (đặc tả) |
+|---|---|---|---|---|
+| B-FR09-SEC-01 | C4: apply không token | — | apply **không** header `Authorization`, `{"code":"SAVE10","total_amount":500000,"user_id":2}` | **401** |
+| B-FR09-SEC-02 | C4: apply token sai | — | `Authorization: Bearer abc.def.ghi`, body như SEC-01 | **401** |
+| B-FR09-SEC-03 | IDOR: đổi `user_id` sang người chưa dùng để vượt C5 | User A đã dùng hết `SAVE10` (apply + usage); user B chưa dùng | Token A, `{"code":"SAVE10","total_amount":500000,"user_id":<id B>}` | **400** (C5 tính cho user đăng nhập là A) |
+| B-FR09-SEC-04 | IDOR: `user_id` của người đã hết lượt không chặn người hợp lệ | User B đã dùng hết `SAVE10`; user A chưa dùng | Token A, `{"code":"SAVE10","total_amount":500000,"user_id":<id B>}` | **200** (tính cho A) |
+| B-FR09-SEC-05 | SEC-05: SQLi luôn đúng ở `code` | — | `{"code":"' OR '1'='1","total_amount":500000,"user_id":2}` | **404** |
+| B-FR09-SEC-06 | SEC-05: SQLi comment ở `code` | — | `{"code":"SAVE10' --","total_amount":500000,"user_id":2}` | **404** |
+| B-FR09-SEC-07 | coupon-usage không token | — | coupon-usage không `Authorization`, `{"coupon_id":1}` | **401** |
+| B-FR09-SEC-08 | coupon-usage token sai | — | `Authorization: Bearer abc.def.ghi`, `{"coupon_id":1}` | **401** |
+| B-FR09-SEC-09 | coupon-usage `coupon_id` không tồn tại | Tài khoản riêng | `{"coupon_id":9999}` | **404**; không ghi lượt |
+| B-FR09-SEC-10 | coupon-usage khi chưa apply | Tài khoản riêng, chưa apply `BIGBUY` | `{"coupon_id":2}` | **400**; không ghi lượt |
+| B-FR09-SEC-11 | coupon-usage vượt lượt | Tài khoản riêng đã dùng `SAVE10` 1/1 | `{"coupon_id":1}` | **400**; số lượt vẫn là 1 (apply `SAVE10` sau đó vẫn 400) |
+| B-FR09-SEC-12 | coupon-usage thiếu `coupon_id` | Tài khoản riêng | `{}` | **400** |
+| B-FR09-SEC-13 | `total_amount` do client sửa không qua mặt C3 | Tài khoản riêng; giỏ (`POST /api/cart`) có 1 sản phẩm id 5 (4.000.000) | apply `{"code":"BIGBUY","total_amount":600000}` trong khi giỏ thật 4.000.000; rồi apply `{"code":"SAVE10","total_amount":300000}` | Discount tính trên tổng giỏ thật: `SAVE10` → `discount_amount` = 400.000 (10% của 4.000.000), **200** |
