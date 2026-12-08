@@ -9159,6 +9159,70 @@
           ]
         }
       ]
+    },
+    {
+      "name": "DD-FR02 Login (data file)",
+      "description": "Collection Runner với data file cho FR-02. Oracle như A-FR02 (O1, SEC-01).",
+      "item": [
+        {
+          "name": "A-FR02-DD Đăng nhập theo data file (9 dòng)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "description": "Data-driven: mỗi dòng của postman/data/fr02_login_data.csv là 1 iteration. Chỉ dùng các TC FR-02 không đổi trạng thái DB (không có dòng sai mật khẩu trên tài khoản có thật), nên chạy lại bao nhiêu lần cũng không khóa tài khoản. Không có data file thì request tự bỏ qua.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{ddBody}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('libPre'));",
+                  "if (!pm.iterationData.has('dd_id')) {",
+                  "  console.log('DD-FR02: không có data file, bỏ qua request (chạy bằng Runner hoặc newman -d)');",
+                  "  pm.execution.skipRequest();",
+                  "} else {",
+                  "  pm.variables.set('ddBody', JSON.stringify({ email: pm.iterationData.get('email'), password: pm.iterationData.get('password') }));",
+                  "  console.log('DD ' + pm.iterationData.get('dd_id') + ' (' + pm.iterationData.get('ref_tc') + '): ' + pm.iterationData.get('note'));",
+                  "  runSteps([S.probe]);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "eval(pm.collectionVariables.get('libTest'));",
+                  "var d = pm.iterationData; var exp = Number(d.get('expected_status'));",
+                  "pm.test('[' + d.get('dd_id') + ' / ' + d.get('ref_tc') + '] ' + d.get('note'), function () { pm.expect(pm.response.code).to.be.oneOf([200, 400, 401, 403, 404]); });",
+                  "if (exp === 200) { T.success(); } else { T.generic(); }"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

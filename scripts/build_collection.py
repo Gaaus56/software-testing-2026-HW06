@@ -537,9 +537,31 @@ def fr16():
                   "POST /api/admin/import-products. TC từ testcases/C-FR16.md. Oracle O1i / O1i-req / O1i-auth / O8 (đếm DB qua GET /api/products).")
 
 # ==============================================================================================
+# ==============================================================================================
+# DD-FR02: data-driven (Collection Runner / newman -d postman/data/fr02_login_data.csv)
+# ==============================================================================================
+def dd_fr02():
+    pre = ("if (!pm.iterationData.has('dd_id')) {\n"
+           "  console.log('DD-FR02: không có data file, bỏ qua request (chạy bằng Runner hoặc newman -d)');\n"
+           "  pm.execution.skipRequest();\n"
+           "} else {\n"
+           "  pm.variables.set('ddBody', JSON.stringify({ email: pm.iterationData.get('email'), password: pm.iterationData.get('password') }));\n"
+           "  console.log('DD ' + pm.iterationData.get('dd_id') + ' (' + pm.iterationData.get('ref_tc') + '): ' + pm.iterationData.get('note'));\n"
+           "  runSteps([S.probe]);\n"
+           "}")
+    tests = ("var d = pm.iterationData; var exp = Number(d.get('expected_status'));\n"
+             "pm.test('[' + d.get('dd_id') + ' / ' + d.get('ref_tc') + '] ' + d.get('note'), function () { pm.expect(pm.response.code).to.be.oneOf([200, 400, 401, 403, 404]); });\n"
+             "if (exp === 200) { T.success(); } else { T.generic(); }")
+    r = tc("A-FR02-DD", "Đăng nhập theo data file (9 dòng)", LOGIN, "{{ddBody}}", pre=pre, tests=tests,
+           desc="Data-driven: mỗi dòng của postman/data/fr02_login_data.csv là 1 iteration. Chỉ dùng các TC FR-02 không đổi trạng thái DB "
+                "(không có dòng sai mật khẩu trên tài khoản có thật), nên chạy lại bao nhiêu lần cũng không khóa tài khoản. "
+                "Không có data file thì request tự bỏ qua.")
+    return folder("DD-FR02 Login (data file)", [r], "Collection Runner với data file cho FR-02. Oracle như A-FR02 (O1, SEC-01).")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    items = [fr02(), fr09(), fr16()]
+    items = [fr02(), fr09(), fr16(), dd_fr02()]
     variables = [{"key": "studentId", "value": "23120017"}, {"key": "adminToken", "value": ""}, {"key": "userToken", "value": ""},
                  {"key": "libPre", "value": LIB_PRE.strip()}, {"key": "libTest", "value": LIB_TEST.strip()}]
     variables += [{"key": "schema_" + k, "value": json.dumps(v, ensure_ascii=False)} for k, v in SCHEMAS.items()]

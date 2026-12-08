@@ -1,0 +1,10 @@
+dd_id,ref_tc,email,password,expected_status,note
+DD-01,D-01,test@eshop.com,Test1234!,200,Đúng email + mật khẩu (user)
+DD-02,D-02,admin@eshop.com,Admin123!,200,Đúng email + mật khẩu (admin)
+DD-03,D-03,nobody.dd@eshop.test,Valid@123,401,Email chưa đăng ký
+DD-04,D-04r,test.eshop.com,Test1234!,401,Email thiếu @
+DD-05,D-05r,test@,Test1234!,401,Email thiếu domain
+DD-06,D-06r,,Test1234!,401,Email rỗng
+DD-07,SEC-04,test@eshop.com' --,x,401,SQLi comment bỏ qua mật khẩu ở email
+DD-08,D-12r,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@eshop.test,Valid@123,401,Email 300 ký tự chưa đăng ký
+DD-09,SEC-05,' OR '1'='1,' OR '1'='1,401,SQLi luôn đúng ở email và password
