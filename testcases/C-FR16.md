@@ -111,3 +111,122 @@
 | C-FR16-SC-05 | 401 không token | Không `Authorization` | 401; khớp `ERROR` |
 | C-FR16-SC-06 | 403 token user | Token `test@eshop.com` | 403; khớp `ERROR` |
 | C-FR16-SC-07 | Mỗi lỗi nêu **lý do** | `[{name:"",price:1000},{name:"SC07",price:0}]` | 400; mỗi phần tử `errors` nêu được lý do riêng (tên rỗng / giá không dương) |
+
+---
+
+## 5. Audit (Bước 3, human review)
+
+Cách làm: AI (Claude Code) đề xuất nhãn, lý do và bản sửa; sinh viên Trần Thanh An (23120017) duyệt, đổi nhãn nếu không đồng ý, và chịu trách nhiệm về bộ TC cuối cùng.
+
+Căn cứ:
+- README EShop FR-16 (validation, rollback, báo cáo), FR-15 (ràng buộc sản phẩm), SEC-02 / 03 / 04 / 05;
+- API spec 6 và 6.3;
+- quy ước O1–O7 của [A-FR02.md](A-FR02.md) và [B-FR09.md](B-FR09.md).
+
+### 5.1 Quy ước oracle cho FR-16
+
+| # | Quyết định | Căn cứ |
+|---|---|---|
+| **O1i** | **Có dòng lỗi** → oracle là **DB không đổi (N → N)**, `inserted` = 0, `errors` có ít nhất 1 phần tử. **Không kiểm mã status.** SRS chỉ nói "rollback" và "hiển thị báo cáo", nên một response 200 kèm báo cáo lỗi cũng hợp đặc tả. Mọi kỳ vọng "400" cho lỗi theo dòng trong bảng gốc được đọc theo O1i | FR-16 "toàn bộ import phải được rollback"; "báo cáo … bao nhiêu dòng lỗi và lý do" |
+| **O1i-req** | **Request sai cấu trúc** (`products` rỗng, không phải mảng, thiếu) → **4xx**, DB không đổi | API spec 6.3 quy định body là `{"products": [...]}`; request không đúng định dạng là lỗi phía client, không có dòng nào để báo cáo |
+| **O1i-auth** | Thiếu / sai token → **401** (SEC-02). Token hợp lệ nhưng không phải admin → **403** (SEC-03: đã xác thực nhưng không có quyền) | API spec 6 "tài khoản phải có quyền Admin"; ngữ nghĩa HTTP 401 / 403 |
+| **O8** (mới) | Ràng buộc thực thể sản phẩm của **FR-15** (tên ≤ 255, giá > 0, **danh mục bắt buộc, chọn từ danh sách có sẵn**) áp dụng cho sản phẩm tạo bằng import | Cùng thực thể `products`. FR-16 liệt kê validation tối thiểu; nếu import bỏ qua ràng buộc FR-15 thì sẽ tạo ra sản phẩm mà FR-15 cấm |
+| O5, O6, O7 | Như FR-02 / FR-09. `GET /api/products` chỉ dùng để đếm và đọc lại DB | — |
+
+### 5.2 Nhãn từng TC
+
+**Domain**
+
+| ID | Nhãn | Lý do | Bản sửa |
+|---|---|---|---|
+| D-01 | VALID | 1 dòng hợp lệ; DB +1 | — |
+| D-02 | VALID | Nhiều dòng | — |
+| D-03 | VALID | Mảng rỗng → 4xx (O1i-req) | — |
+| D-04 | VALID | Không phải mảng (O1i-req) | — |
+| D-05 | VALID | Chuỗi (O1i-req) | — |
+| D-06 | VALID | Thiếu `products` (O1i-req) | — |
+| D-07 | VALID | Tên rỗng → rollback (FR-16 "`name` không được rỗng") | — |
+| D-08 | VALID | Thiếu tên | — |
+| D-09 | INVALID | "Tên chỉ có khoảng trắng là rỗng" là suy luận; SRS không nói có cắt khoảng trắng không (O6) | Loại; câu hỏi Q9 |
+| D-10 | VALID | Biên 255 (O8, FR-15) | — |
+| D-11 | VALID | 256 vượt FR-15 (O8) | — |
+| D-12 | VALID | Biên dưới của "số dương" | — |
+| D-13 | VALID | 0 không dương | — |
+| D-14 | VALID | Âm | — |
+| D-15 | VALID | Thập phân dương là số dương | — |
+| D-16 | INVALID | `"1000"`: CSV vốn là văn bản, nên chuỗi số có phải "số dương" không thì SRS không rõ (O6) | Loại; Q10 |
+| D-17 | VALID | `"abc"` không phải số | — |
+| D-18 | VALID | Thiếu giá (FR-15 "bắt buộc") | — |
+| D-19 | VALID | null không phải số dương | — |
+| D-20 | VALID | Danh mục có sẵn | — |
+| D-21 | VALID | 999 không có trong danh sách (O8, FR-15) | — |
+| D-22 | INVALID | Kỳ vọng "200, nhận mặc định" là **theo mã** (`category_id \|\| 1`). FR-15: danh mục **bắt buộc** (O8) | → **D-22r**: thiếu `category_id` → rollback (O1i): DB N → N, `inserted` 0 |
+| D-23 | VALID | Chuỗi không phải danh mục có sẵn (O8) | — |
+| D-24 | VALID | `description`, `imageUrl` không ràng buộc | — |
+
+**State**
+
+| ID | Nhãn | Lý do | Bản sửa |
+|---|---|---|---|
+| S-01 | VALID | DB(N) → DB(N + 3), đọc lại đủ 3 tên | — |
+| S-02 | VALID | Rollback, dòng lỗi ở đầu (O1i) | — |
+| S-03 | VALID | Rollback, dòng lỗi ở giữa | — |
+| S-04 | VALID | Rollback, dòng lỗi ở cuối | — |
+| S-05 | VALID | Tất cả lỗi; báo đủ 2 lỗi ("bao nhiêu dòng lỗi") | — |
+| S-06 | VALID | SRS không cấm trùng tên; kiểm hành vi chấp nhận | — |
+| S-07 | VALID | Giá trị được lưu đúng | — |
+| S-08 | VALID | Không nhiễm dữ liệu từ lần lỗi (hệ quả của rollback) | — |
+
+**Security**
+
+| ID | Nhãn | Lý do | Bản sửa |
+|---|---|---|---|
+| SEC-01 | VALID | SEC-02 → 401 | — |
+| SEC-02 | VALID | Token sai → 401 (O1i-auth) | — |
+| SEC-03 | VALID | SEC-03 → 403 | — |
+| SEC-04 | VALID | Token bị sửa payload (`role: admin`) không được chấp nhận. Chặn đúng kiểu leo quyền mà SEC-03 hướng tới | — |
+| SEC-05 | VALID | SEC-05: lưu nguyên văn, bảng còn nguyên | — |
+| SEC-06 | VALID | Chuỗi không phải danh mục (O8) → rollback; bảng còn nguyên (SEC-05) | — |
+| SEC-07 | INVALID | SEC-04 là yêu cầu của **UI** ("khi hiển thị trên UI"). Kỳ vọng "lưu nguyên văn" ở API không có trong đặc tả (O6) | Loại; ghi chú Q11 (kiểm ở tầng UI) |
+| SEC-08 | INVALID | Như SEC-07 | Loại |
+| SEC-09 | INCOMPLETE | Ngưỡng "trong 10 s" do AI tự đặt (O6) | → **SEC-09r**: 1.000 dòng hợp lệ → `inserted` 1.000, DB N → N + 1.000, không 5xx |
+
+**Schema**
+
+| ID | Nhãn | Lý do | Bản sửa |
+|---|---|---|---|
+| SC-01 | INCOMPLETE | `IMPORT_REPORT` bắt buộc `message`, nhưng SRS chỉ yêu cầu số dòng thành công, số dòng lỗi và lý do | → **SC-01r**: định nghĩa lại `IMPORT_REPORT` với `required: ["inserted","errors"]`; áp cho SC-01, SC-02, SC-03 |
+| SC-02 | VALID | Số liệu báo cáo | — |
+| SC-03 | VALID | Báo cáo lỗi + rollback (O1i) | — |
+| SC-04 | VALID | 4xx, `ERROR` (O1i-req) | — |
+| SC-05 | VALID | 401 | — |
+| SC-06 | VALID | 403 | — |
+| SC-07 | INCOMPLETE | "Mỗi lỗi nêu lý do riêng" không kiểm được bằng assertion | → **SC-07r**: `errors` có đúng **2** phần tử, **khác nhau**, mỗi phần tử không rỗng |
+
+**Câu hỏi làm rõ (ghi trong report):**
+- Q9: tên chỉ có khoảng trắng có được coi là rỗng?
+- Q10: giá ở dạng chuỗi số (từ CSV) có hợp lệ?
+- Q11: kiểm SEC-04 cho tên / mô tả sản phẩm ở tầng UI.
+
+### 5.3 Thống kê nhãn
+
+| Nhóm | Số TC AI sinh | VALID | INCOMPLETE | INVALID | Bản sửa (`r`) | Loại | TC chạy sau audit |
+|---|---|---|---|---|---|---|---|
+| Domain (D) | 24 | 21 | 0 | 3 | 1 (D-22r) | D-09, D-16 | 22 |
+| State (S) | 8 | 8 | 0 | 0 | 0 | — | 8 |
+| Security (SEC) | 9 | 6 | 1 | 2 | 1 (SEC-09r) | SEC-07, SEC-08 | 7 |
+| Schema (SC) | 7 | 5 | 2 | 0 | 2 (SC-01r, SC-07r) | — | 7 |
+| **Tổng** | **48** | **40 (83%)** | **3 (6%)** | **5 (10%)** | **4** | **4** | **44** |
+
+Số liệu được đếm tự động từ cột Nhãn ở mục 5.2.
+
+**Chỉnh sửa hệ thống (O1i):** kỳ vọng "400" của các TC **lỗi theo dòng** được thay bằng oracle DB / `inserted` / `errors`, không kiểm mã status. Áp cho 20 TC (đếm tự động: TC có kỳ vọng 400, trừ 5 TC request sai cấu trúc D-03…D-06, SC-04).
+
+**Lỗi AI hay mắc trong lần sinh này:**
+1. **Chọn mã status cho tình huống đặc tả mô tả bằng kết quả** (rollback, báo cáo) chứ không bằng mã: một quyết định áp lên 20 TC.
+2. **Kỳ vọng theo mã**: mặc định `category_id = 1` (D-22).
+3. **Suy luận ngoài đặc tả**: khoảng trắng, chuỗi số, ngưỡng thời gian (D-09, D-16, SEC-09).
+4. **Áp yêu cầu UI cho API** (SEC-04: SEC-07, SEC-08).
+5. **Schema có trường bắt buộc không có trong đặc tả** (`message`) và **assertion không kiểm được** ("nêu lý do riêng").
+
+**Điểm AI làm đúng mà cần ghi nhận:** AI tự dùng giới hạn 255 và "danh mục có sẵn" từ **FR-15** (D-10, D-11, D-21). Lúc sinh, AI không nêu căn cứ; audit kiểm lại và xác nhận đúng nhờ quy ước O8.
