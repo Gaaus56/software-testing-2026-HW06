@@ -130,3 +130,95 @@ Thực tế 200 trả `user` gồm: `id, name, email, password, role, login_atte
 | A8 | SEC-05 parameterized | Dùng `?` ✔ | SQLi trả 401 ✔ | — |
 | A9 | (Không nêu) hạn JWT | Token không có `exp` | payload `{id, role, iat}` | — |
 | A10 | (Không nêu) email trùng | `register` không chặn trùng; login lấy dòng đầu tiên khớp email | — | — |
+
+---
+
+## B. FR-09 Mã giảm giá — `POST /api/apply-coupon` + `POST /api/coupon-usage`
+
+### B.1 Request
+
+| | `POST /api/apply-coupon` | `POST /api/coupon-usage` |
+|---|---|---|
+| Đặc tả | API spec 5.1 | **Không có trong `api_specification.md`**. Chỉ có trong mã: "lưu lượt dùng mã sau khi thanh toán thành công". Oracle dựa vào SRS C5 (đếm lượt dùng theo user) |
+| Header | `Content-Type: application/json`. SRS **C4: phải có JWT hợp lệ** (SEC-02). Spec 5.1 không ghi header | `Authorization: Bearer <token>` |
+| Body | `{"code": "SAVE10", "total_amount": 500000, "user_id": 1}` | `{"coupon_id": <id>}` |
+
+### B.2 Tham số và ràng buộc (5 điều kiện C1–C5 của SRS, tất cả phải thỏa)
+
+| Tham số / điều kiện | Ràng buộc theo đặc tả | Lớp gợi ý |
+|---|---|---|
+| `code` (C1) | Có trong CSDL **và** `is_active = 1` | Mã đúng (`SAVE10`, `BIGBUY`, `VIP100`); mã không tồn tại; rỗng; thiếu; khác hoa/thường (`save10`); khoảng trắng; chuỗi SQLi; mã đã bị admin xóa |
+| Hạn dùng (C2) | Ngày hiện tại **trước** `expired_at` | Còn hạn (`2099-12-31`); hết hạn (`EXPIRED` 2020-01-01); mã tạo mới có hạn = hôm nay / hôm qua |
+| `total_amount` (C3) | **≥** `min_order_amount` | < min; **= min (biên)**; min + 1; rất lớn; 0; âm; chuỗi; thiếu |
+| Token (C4) | JWT hợp lệ | Có token hợp lệ; thiếu; token sai; token của user khác |
+| Lượt dùng (C5) | Số lần user đã dùng < `max_uses_per_user` | 0 lượt; = max − 1; = max (hết lượt); VIP100 cho 2 lượt |
+| `user_id` | Spec 5.1 có trong body; lẽ ra lấy từ token | Đúng của mình; của người khác (IDOR); không tồn tại; thiếu |
+| Loại mã | `percent`: `discount = total × value / 100`; `fixed`: `discount = value`; `final = total − discount` | percent (SAVE10, EXPIRED); fixed (BIGBUY, VIP100) |
+| `coupon_id` (coupon-usage) | Phải là mã vừa áp dụng thành công cho đúng user | id đúng; id không tồn tại; thiếu; id của mã đã hết lượt |
+
+### B.3 Mã phản hồi
+
+| Tình huống | Đặc tả | Mã làm (kiểm chứng) |
+|---|---|---|
+| Thỏa C1–C5 | 200, JSON có `discount_amount`, `final_amount` | 200 `{"success":true,"coupon_id","discount_amount","final_amount","message"}` |
+| `code` rỗng / thiếu | Lỗi (không quy định mã) | 400 "Vui lòng nhập mã giảm giá" |
+| C1 sai | Lỗi | 404 "Mã giảm giá không tồn tại hoặc đã bị vô hiệu hóa" |
+| C2 sai | Lỗi | 400 "Mã giảm giá đã hết hạn" (chỉ khi C3 đã qua, xem B7) |
+| C3 sai | Lỗi | 400 "Đơn hàng chưa đủ giá trị tối thiểu …" |
+| C4 sai (không token) | Lỗi xác thực (401 hợp lý) | **200**: không kiểm token |
+| C5 sai | Lỗi | 400 "Bạn đã sử dụng mã này n lần (đã đạt giới hạn)" (chỉ khi body có `user_id`) |
+| `coupon-usage` thiếu / sai token | 401 / 403 | 401 `Unauthorized` / 403 `Forbidden` ✔ |
+| `coupon-usage` id không tồn tại / thiếu | Lỗi (không được ghi lượt) | **200** "Usage recorded" |
+
+### B.4 Schema response
+
+`apply-coupon` 200:
+```json
+{ "success": true, "coupon_id": "integer", "discount_amount": "number >= 0", "final_amount": "number, = total_amount - discount_amount, >= 0", "message": "string" }
+```
+Lỗi: `{"error": "string"}`. `coupon-usage` 200: `{"message": "string"}`.
+
+Ràng buộc nghiệp vụ trên số: `discount_amount` không âm; `final_amount ≤ total_amount`. Với `SAVE10` và tổng 500.000: `discount = 50.000`, `final = 450.000`.
+
+### B.5 Máy trạng thái (vòng đời mã theo từng user)
+
+```
+ [chưa dùng] --apply OK + coupon-usage--> [dùng 1 lần] --...--> [dùng = max_uses] --apply--> từ chối (C5)
+ [còn hạn] --qua expired_at--> [hết hạn] --apply--> từ chối (C2)
+ [hoạt động] --is_active = 0 / admin xóa--> [không dùng được] --apply--> từ chối (C1)
+```
+
+| Từ | Sự kiện | Sang (đặc tả) |
+|---|---|---|
+| Đã dùng k < max | apply + coupon-usage | k + 1 |
+| Đã dùng = max | apply | Từ chối (C5) |
+| Mã tồn tại | Admin `DELETE /api/admin/coupons/:id` | Apply bị từ chối (C1) |
+| Mã mới tạo (`POST /api/admin/coupons`, FR-17) | apply | Áp dụng được nếu thỏa C2–C5 |
+
+Không có API nào đặt `is_active = 0`. Trạng thái "tắt" chỉ đạt được bằng cách sửa DB, hoặc xem "đã xóa" là trường hợp tương đương.
+
+### B.6 SEC áp dụng
+
+| SEC | Cách kiểm qua API |
+|---|---|
+| SEC-02 / C4 | apply-coupon không có token / token sai phải bị từ chối; coupon-usage cũng vậy |
+| IDOR | `user_id` trong body là của user khác: không được dùng để đọc / ghi lượt của người khác |
+| SEC-05 | `code` chứa SQLi phải bị coi là mã không tồn tại |
+| Toàn vẹn | coupon-usage không được ghi lượt cho mã không tồn tại, mã chưa áp dụng, hay vượt `max_uses_per_user` |
+
+### B.7 Đặc tả nói / mã làm
+
+| # | Đặc tả nói | Mã làm (`server.js`) | Kiểm chứng 08/12 | Issue đã có |
+|---|---|---|---|---|
+| B1 | C4: phải có JWT hợp lệ | `apply-coupon` **không** có `authenticateToken` | Không token vẫn 200 | #98 |
+| B2 | C3: tổng **≥** min | `if (total_amount > coupon.min_order_amount)` | `VIP100`, tổng = 300.000 (= min) trả **400** | #97 |
+| B3 | percent: `total × value / 100` | `Math.floor(total * (1 - value))` | `SAVE10`, 500.000: `discount_amount = -4.500.000`, `final_amount = 5.000.000` | #96 |
+| B4 | C5 kiểm lượt dùng của **user đăng nhập** | Lấy `user_id` **từ body**; **không gửi `user_id` thì bỏ qua C5** | `VIP100` đã dùng 3 lần: có `user_id` thì 400, bỏ `user_id` thì **200** | #99 |
+| B5 | C3 dùng tổng đơn hàng thật | Dùng `total_amount` client gửi | Tổng 50.000 cho giỏ ≥ 4 triệu vẫn được tính theo 50.000 | #100 |
+| B6 | Thiếu `total_amount` là lỗi đầu vào | `undefined > min` là false nên trả thông báo "chưa đủ giá trị tối thiểu" | 400 thông báo sai nguyên nhân | — |
+| B7 | Đặc tả không nêu thứ tự kiểm | C1 → C3 → C2 → C5. Mã hết hạn + tổng < min trả thông báo **C3**, không phải "hết hạn" | `EXPIRED`, 50.000: "chưa đủ giá trị tối thiểu" | — |
+| B8 | coupon-usage chỉ ghi khi áp mã hợp lệ (suy từ C5) | `INSERT` thẳng, không kiểm mã tồn tại, đã áp dụng hay đã hết lượt | `coupon_id = 9999` → 200; thiếu `coupon_id` → 200 (ghi `NULL`) | — |
+| B9 | `code` phân biệt hoa/thường? (không nêu) | `WHERE code = ?` phân biệt hoa/thường | `vip100` → 404 | — |
+| B10 | SEC-05 | Parameterized ✔ | — | — |
+| B11 | API spec không có coupon-usage | Endpoint tồn tại, dùng được | — | — |
+| B12 | `final_amount = total − discount` không âm (suy từ nghiệp vụ) | Mã fixed không chặn `discount > total`. Với mã seed thì min ≥ giá trị nên không xảy ra; mã do admin tạo (FR-17) với min nhỏ thì thành tiền âm | (cần tạo mã bằng `POST /api/admin/coupons`) | #101 |
