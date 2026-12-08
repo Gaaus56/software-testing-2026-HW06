@@ -1,0 +1,26 @@
+# Dependencies (Newman, reporter, công cụ xuất PDF)
+node_modules/
+
+# Kết quả chạy thử của AI (không phải bằng chứng nộp; lần chạy chính thức do sinh viên tự chạy, lưu ở reports/)
+reports-trial/
+newman/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+*.tmp
+*.log
+
+# Secrets (Postman API key, token thật)
+.env
+.env.*
+*.postman_globals.json
+
+# Prompt log: chỉ đưa vào file zip nộp Moodle, không đẩy lên repo
+# (đề cấm chép prompt giữa sinh viên)
+ai/prompt_logs/
+
+# File zip nộp bài
+*.zip

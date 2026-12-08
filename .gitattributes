@@ -1,0 +1,4 @@
+# Bằng chứng chạy thật (Newman HTML/JSON) và dữ liệu test: giữ nguyên từng byte, Git không được đổi xuống dòng
+reports/** -text
+*.csv -text
+data/** -text
