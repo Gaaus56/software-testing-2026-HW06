@@ -99,3 +99,52 @@
 | A-FR02-SEC-14 | Token không cấp quyền cao hơn vai trò | Login `test@eshop.com` | `GET /api/admin/users` với token user | **403** (token user không được truy cập API admin) |
 | A-FR02-SEC-15 | Header lạ / giả mạo không ảnh hưởng xác thực | — | Login sai mật khẩu kèm header `X-Forwarded-For: 127.0.0.1`, `X-Student-Id: 23120017` | Vẫn 401; header không bỏ qua được kiểm tra |
 | A-FR02-SEC-16 | Không phản xạ dữ liệu người dùng trong lỗi (SEC-04 phía API) | — | `{"email":"<script>alert(1)</script>@x.com","password":"x"}` | 4xx; body lỗi **không** lặp lại nguyên chuỗi `<script>` |
+
+## 4. Schema response (Schema: 200 / 401 / 403 / 400)
+
+**JSON Schema dùng trong test script Postman** (`pm.response.to.have.jsonSchema(schema)`), suy từ API spec 1.2 ("trả về JWT `token` và thông tin `user`") và SEC-01:
+
+`LOGIN_200`:
+```json
+{
+  "type": "object",
+  "required": ["token", "user"],
+  "properties": {
+    "message": { "type": "string" },
+    "token":   { "type": "string", "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$" },
+    "user": {
+      "type": "object",
+      "required": ["id", "name", "email", "role"],
+      "properties": {
+        "id":    { "type": "integer", "minimum": 1 },
+        "name":  { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role":  { "type": "string", "enum": ["user", "admin"] },
+        "phone": { "type": ["string", "null"] },
+        "shipping_address": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
+```
+
+`ERROR`:
+```json
+{ "type": "object", "required": ["error"], "properties": { "error": { "type": "string", "minLength": 1 } }, "additionalProperties": false }
+```
+
+| ID | Response được kiểm | Request (`POST /api/login`) | Kỳ vọng (đặc tả) |
+|---|---|---|---|
+| A-FR02-SC-01 | 200, user thường | `{"email":"test@eshop.com","password":"Test1234!"}` | Status 200; header `Content-Type` chứa `application/json`; body khớp `LOGIN_200` |
+| A-FR02-SC-02 | 200: `user` không có trường thừa | Như SC-01 | `user` chỉ gồm các trường trong `LOGIN_200`; **không** có `password`, `reset_token`, `login_attempts`, `locked_until` (`additionalProperties: false`) |
+| A-FR02-SC-03 | 200: kiểu và giá trị trường | Như SC-01 | `user.id` là số nguyên ≥ 1; `user.email` = email đã gửi; `user.role` = `"user"` |
+| A-FR02-SC-04 | 200, admin | `{"email":"admin@eshop.com","password":"Admin123!"}` | Khớp `LOGIN_200`; `user.role` = `"admin"` |
+| A-FR02-SC-05 | 200: token là JWT hợp lệ, payload đúng | Như SC-01 | `token` có 3 phần base64url; payload (giải mã phần 2) có `id` = `user.id` và `role` = `user.role`; có `exp` (token có hạn) |
+| A-FR02-SC-06 | 401: sai mật khẩu | Tài khoản riêng `fr02.sc06@eshop.test`, `{"email":"fr02.sc06@eshop.test","password":"Wrong@123"}` | Status 401; `Content-Type` JSON; body khớp `ERROR`; không có `token`, `user` |
+| A-FR02-SC-07 | 401: email không tồn tại | `{"email":"nobody.sc07@eshop.test","password":"x"}` | Status 401; body khớp `ERROR`; `error` giống hệt SC-06 |
+| A-FR02-SC-08 | 403: tài khoản đang khóa | Tài khoản riêng `fr02.sc08`: 3 lần sai, rồi 1 lần đúng | Response cuối: status 403; body khớp `ERROR`; không có `token` |
+| A-FR02-SC-09 | 400: body không phải JSON | Raw `{bad`, `Content-Type: application/json` | Status 400; body **JSON** khớp `ERROR` (không phải trang HTML) |
+| A-FR02-SC-10 | 400: thiếu trường bắt buộc | `{"email":"test@eshop.com"}` | Status 400; body khớp `ERROR` |
+| A-FR02-SC-11 | Header bảo mật tối thiểu | Như SC-01 | Không có header lộ công nghệ (`X-Powered-By`) |
