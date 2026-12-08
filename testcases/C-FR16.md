@@ -79,3 +79,35 @@
 | C-FR16-SEC-07 | SEC-04 (ghi chú cho UI): HTML trong `name` | `[{"name":"<script>alert('SEC07')</script>","price":1000}]` | 200; lưu nguyên văn; UI phải escape khi hiển thị (ngoài phạm vi API) | N → N + 1 |
 | C-FR16-SEC-08 | SEC-04 (ghi chú): HTML trong `description` | `[{"name":"SEC08-{{ts}}","price":1000,"description":"<img src=x onerror=alert(1)>"}]` | 200; lưu nguyên văn | N → N + 1 |
 | C-FR16-SEC-09 | Payload lớn: 1.000 dòng hợp lệ | `products` 1.000 dòng `SEC09-{{ts}}-<i>` | 200; `inserted` 1.000; phản hồi trong 10 s | N → N + 1.000 |
+
+## 4. Schema response (Schema)
+
+**JSON Schema** (API spec 6.3 không mô tả response; SRS FR-16: "báo cáo rõ ràng: bao nhiêu dòng thành công, bao nhiêu dòng lỗi và lý do"):
+
+`IMPORT_REPORT`:
+```json
+{
+  "type": "object",
+  "required": ["message", "inserted", "errors"],
+  "properties": {
+    "message":  { "type": "string" },
+    "inserted": { "type": "integer", "minimum": 0 },
+    "errors":   { "type": "array", "items": { "type": "string", "minLength": 1 } }
+  }
+}
+```
+
+`ERROR`:
+```json
+{ "type": "object", "required": ["error"], "properties": { "error": { "type": "string", "minLength": 1 } } }
+```
+
+| ID | Response được kiểm | Request | Kỳ vọng (đặc tả) |
+|---|---|---|---|
+| C-FR16-SC-01 | 200 thành công | 2 dòng hợp lệ | 200; `Content-Type` JSON; khớp `IMPORT_REPORT` |
+| C-FR16-SC-02 | 200: số liệu báo cáo | Như SC-01 | `inserted` = 2; `errors` = `[]` |
+| C-FR16-SC-03 | Có dòng lỗi: báo cáo + rollback | `[hợp lệ, {name:"",price:1000}, {name:"SC03c",price:-1}]` | 400; khớp `IMPORT_REPORT`; `inserted` = **0**; `errors` có **2** phần tử (dòng 2 và dòng 3) |
+| C-FR16-SC-04 | 400 `products` rỗng | `{"products":[]}` | 400; khớp `ERROR` |
+| C-FR16-SC-05 | 401 không token | Không `Authorization` | 401; khớp `ERROR` |
+| C-FR16-SC-06 | 403 token user | Token `test@eshop.com` | 403; khớp `ERROR` |
+| C-FR16-SC-07 | Mỗi lỗi nêu **lý do** | `[{name:"",price:1000},{name:"SC07",price:0}]` | 400; mỗi phần tử `errors` nêu được lý do riêng (tên rỗng / giá không dương) |
