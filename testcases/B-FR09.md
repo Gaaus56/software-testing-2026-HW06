@@ -58,3 +58,27 @@
 | B-FR09-D-20 | EP | I6 (C2) | `{"code":"EXPIRED","total_amount":500000,"user_id":2}` | 400 (hết hạn) |
 | B-FR09-D-21 | EP | I12 | `{"code":"VIP100","total_amount":400000}` | 200; 100.000; 300.000 (C5 tính theo user trong token) |
 | B-FR09-D-22 | EP | I13 | `{"code":"VIP100","total_amount":400000,"user_id":99999}` | 200; tính theo user trong token |
+
+## 2. Chuyển trạng thái (State: vòng đời mã theo user)
+
+**Trạng thái** ([Spec_Digest.md](Spec_Digest.md) B.5):
+- Theo lượt dùng: `U0` (chưa dùng) → `U1` … → `Umax` (hết lượt, C5).
+- Theo hạn: `Valid` (còn hạn) / `Expired` (C2).
+- Theo tồn tại: `Exists` → `Deleted` (C1).
+
+**Quy ước:**
+- "Dùng 1 lượt" là `apply-coupon` (200) rồi `coupon-usage` với `coupon_id` vừa nhận (200). Lượt dùng được ghi sau khi thanh toán thành công.
+- Mỗi TC đăng ký **tài khoản riêng** ở bước 0.
+- Mã do admin tạo dùng `POST /api/admin/coupons` (token admin, chỉ để chuẩn bị) với `code` có hậu tố duy nhất, ví dụ `S06-{{$timestamp}}`.
+
+| ID | Chuyển trạng thái | Chuỗi request (sau bước 0) | Kỳ vọng từng bước (đặc tả) |
+|---|---|---|---|
+| B-FR09-S-01 | SAVE10: U0 → U1 = Umax → từ chối | 1. apply `SAVE10` 500.000 · 2. coupon-usage(`coupon_id`) · 3. apply `SAVE10` 500.000 | 1. 200 · 2. 200 · 3. **400** (C5, đã dùng 1/1) |
+| B-FR09-S-02 | VIP100: U0 → U1 → U2 = Umax → từ chối | 1. apply · 2. usage · 3. apply · 4. usage · 5. apply (`VIP100` 400.000) | 1–4. 200 · 5. **400** (C5, 2/2) |
+| B-FR09-S-03 | VIP100: U1 < max vẫn dùng được | 1. apply · 2. usage · 3. apply | 3. **200** (1 < 2) |
+| B-FR09-S-04 | Chỉ apply, không ghi lượt dùng | 1. apply `SAVE10` · 2. apply `SAVE10` | Cả hai **200** (chưa thanh toán thì chưa tính lượt) |
+| B-FR09-S-05 | Lượt dùng tính **theo từng user** | User A: apply + usage `SAVE10` (hết lượt) · User B: apply `SAVE10` | User B: **200** |
+| B-FR09-S-06 | Exists → Deleted (C1) | 1. Admin tạo mã `S06-…` (fixed 20.000, min 100.000, hạn 2099-12-31, 1 lượt) · 2. User apply 200.000 · 3. Admin `DELETE /api/admin/coupons/:id` · 4. User apply lại | 2. 200; 20.000; 180.000 · 4. **404** |
+| B-FR09-S-07 | Mã tạo với hạn đã qua (C2) | 1. Admin tạo mã `S07-…` hạn = hôm qua · 2. User apply 200.000 | 2. **400** (hết hạn) |
+| B-FR09-S-08 | Mã còn hạn đến ngày mai (C2) | 1. Admin tạo mã `S08-…` hạn = ngày mai · 2. User apply 200.000 | 2. **200** |
+| B-FR09-S-09 | Expired không bao giờ dùng được, kể cả khi chưa dùng lượt nào | User mới apply `EXPIRED` 500.000 | **400** (C2) |
