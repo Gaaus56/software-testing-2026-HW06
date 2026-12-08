@@ -230,3 +230,31 @@ Số liệu được đếm tự động từ cột Nhãn ở mục 5.2.
 5. **Schema có trường bắt buộc không có trong đặc tả** (`message`) và **assertion không kiểm được** ("nêu lý do riêng").
 
 **Điểm AI làm đúng mà cần ghi nhận:** AI tự dùng giới hạn 255 và "danh mục có sẵn" từ **FR-15** (D-10, D-11, D-21). Lúc sinh, AI không nêu căn cứ; audit kiểm lại và xác nhận đúng nhờ quy ước O8.
+
+---
+
+## 6. TC tự thêm (Bước 4: AI bỏ sót)
+
+Các TC dưới đây do sinh viên chọn từ danh sách ứng viên trong kế hoạch, cộng thêm các ý từ HW02 / HW04 (#102–#109); AI định dạng. Áp dụng O1i / O1i-req / O1i-auth / O8 (mục 5.1).
+
+### 6.1 Ứng viên đã bỏ
+
+| Ứng viên | Lý do bỏ |
+|---|---|
+| Token của admin **đã bị xóa** vẫn import được | **Không dựng được tiền điều kiện**: seed chỉ có 1 admin, FR-19 "không xóa được chính mình", không có API tạo admin thứ hai. Kiểm token của user thường đã bị xóa thì trùng với SEC-03 (vẫn phải 403) |
+| `inserted` + số dòng lỗi ≠ số dòng gửi | Đã có SC-03 (1 đúng + 2 lỗi → `inserted` 0, `errors` 2) và S-05 |
+| Số hàng trong `errors` lệch (`index + 2`) | SRS chỉ yêu cầu "lý do", không quy định cách đánh số dòng (O6) |
+| `price` = `"1e3"` | Cùng câu hỏi Q10 (giá dạng chuỗi) |
+
+### 6.2 TC tự thêm
+
+| ID | Kỹ thuật | Tiền điều kiện | Request | Kỳ vọng (đặc tả) | DB trước → sau | Vì sao AI bỏ sót |
+|---|---|---|---|---|---|---|
+| C-FR16-E-01 | State (O8): danh mục **đã bị xóa** | Admin tạo danh mục `E01-{{ts}}` (`POST /api/categories`), lấy id, rồi `DELETE /api/categories/:id` (chuẩn bị) | `[{"name":"E01-{{ts}}","price":1000,"category_id":<id đã xóa>}]` | Rollback (O1i): `inserted` 0, `errors` ≥ 1 (FR-15: danh mục "phải chọn từ danh sách có sẵn") | N → N | **Model** chỉ thử id **chưa từng tồn tại** (999). Bỏ chuyển trạng thái Exists → Deleted của **thực thể liên quan** (FR-14). **Prompt** không nhắc đến dữ liệu tham chiếu |
+| C-FR16-E-02 | Security / State: ghi đè sản phẩm có sẵn qua trường `id` (mass assignment) | Ghi lại sản phẩm id 1 (`GET /api/products`) | `[{"id":1,"name":"E02-{{ts}}","price":1,"category_id":1}]` | Import **tạo mới** (FR-16 "import nhiều sản phẩm"): sản phẩm id 1 **không đổi** tên / giá; xuất hiện thêm 1 sản phẩm `E02-…` | N → N + 1; sản phẩm 1 giữ nguyên | **Model** sinh body đúng 5 trường của spec 6.3, không thử **trường thừa**. Cùng điểm mù với FR-02 E-01 / E-02 |
+| C-FR16-E-03 | Domain / BVA: tên 255 ký tự **tiếng Việt có dấu** | — | `[{"name":"<255 ký tự 'ấ'>","price":1000,"category_id":1}]` | Thành công (FR-15: tối đa **255 ký tự**, không phải 255 byte): `inserted` 1; tên đọc lại đúng 255 ký tự | N → N + 1 | **Model** dùng chuỗi ASCII cho BVA độ dài, nên không phân biệt **ký tự** với **byte** (UTF-8: "ấ" là 3 byte). Đặc điểm hệ thống tiếng Việt |
+| C-FR16-E-04 | State: rollback với **lô lớn**, dòng lỗi ở cuối | — | 500 dòng hợp lệ + dòng 501 `{"name":"","price":1000}` | Rollback toàn bộ (O1i): `inserted` 0; **không** dòng nào trong 500 dòng đầu được thêm | N → N | **Model** kiểm rollback với 3 dòng (S-02…S-04). Ở lô lớn, cách ghi bất đồng bộ từng dòng (Spec_Digest C2) dễ để lọt dòng. AI không nối **payload lớn** (SEC-09) với **rollback** (State) |
+| C-FR16-E-05 | Domain / Robustness: phần tử `null` trong mảng | — | `{"products":[{"name":"E05-{{ts}}","price":1000,"category_id":1}, null]}` | Rollback (O1i: phần tử `null` là dòng không có tên); không 5xx | N → N | **Model** chỉ phân hoạch **giá trị trường** bên trong dòng, không phân hoạch **chính phần tử mảng** (null, chuỗi, số) |
+| C-FR16-E-06 | Domain / BVA: `category_id` = 0 | — | `[{"name":"E06-{{ts}}","price":1000,"category_id":0}]` | Rollback (O8: 0 không có trong danh sách danh mục) | N → N | **Model** chọn 999 làm "không tồn tại", bỏ biên dưới 0. Đặc điểm của mã: `category_id \|\| 1` biến 0 thành 1 (Spec_Digest C5), nên 0 lọt qua dù 999 có bị bắt hay không |
+
+**Thống kê sau Bước 4:** 44 TC (sau audit) + **6 TC tự thêm** = **50 TC chạy cho FR-16**.
