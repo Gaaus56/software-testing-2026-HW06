@@ -1,7 +1,7 @@
 // Xuất các file Markdown cần nộp sang PDF (pdf/<tên>.pdf) bằng Chromium của Playwright.
 // Khối ```mermaid được render bằng Mermaid (tải từ CDN) trước khi in.
 // Cách chạy: npm install && node scripts/export-pdf.mjs
-import { readFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, mkdirSync, existsSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import MarkdownIt from 'markdown-it';
@@ -43,7 +43,13 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const f of FILES) {
   const src = join(REPO, f);
-  const body = md.render(readFileSync(src, 'utf8'));
+  // Ảnh local được nhúng dạng data URI (Chromium chặn tải file:// khi nội dung nạp bằng setContent)
+  const body = md.render(readFileSync(src, 'utf8')).replace(/src="([^"]+\.(png|jpe?g))"/gi, (m, rel, ext) => {
+    const f = join(dirname(src), decodeURIComponent(rel));
+    if (/^https?:/i.test(rel) || !existsSync(f)) return m;
+    const mime = ext.toLowerCase() === 'png' ? 'image/png' : 'image/jpeg';
+    return `src="data:${mime};base64,${readFileSync(f).toString('base64')}"`;
+  });
   const base = pathToFileURL(dirname(src) + '/').href;
   const hasMermaid = body.includes('class="mermaid"');
   await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><base href="${base}"><style>${CSS}</style>${hasMermaid ? MERMAID : ''}</head><body>${body}</body></html>`, { waitUntil: 'load' });
