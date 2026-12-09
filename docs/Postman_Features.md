@@ -1,13 +1,13 @@
 # Tính năng Postman đã dùng — HW06 (23120017)
 
-Collection: `postman/HW06_EShop_API.postman_collection.json` (164 request), sinh bằng `scripts/build_collection.py` từ `testcases/*.md`. Workspace Postman: **HW06 EShop 23120017**. Ảnh: `evidence/postman/` (ảnh chụp trong Postman Desktop) và `evidence/` (Newman).
+Collection: `postman/HW06_EShop_API.postman_collection.json` (195 request: 157 TC + 1 request data-driven + 6 Mock + 31 Regression), sinh bằng `scripts/build_collection.py` từ `testcases/*.md`. Workspace Postman: **HW06 EShop 23120017**. Ảnh: `evidence/postman/` (ảnh chụp trong Postman Desktop) và `evidence/` (Newman).
 
 ## 1. Tổng hợp
 
 | # | Tính năng | Dùng trong HW06 như thế nào | Ở đâu | Ảnh |
 |---|---|---|---|---|
 | 1 | Workspace | Workspace riêng **HW06 EShop 23120017** chứa 2 collection (`HW06 EShop API`, `HW06 Mock Monitor`), 2 environment, 1 mock server, 1 monitor | Postman Desktop | [pm_workspace.png](../evidence/postman/pm_workspace.png) |
-| 2 | Collection, folder, sub-folder | 5 folder: `A-FR02 Login`, `B-FR09 Coupon`, `C-FR16 Import` (mỗi folder chia `Domain / State / Security / Schema / Extend`), `DD-FR02 Login (data file)`, `Mock`. Tên request bắt đầu bằng mã TC | `postman/HW06_EShop_API.postman_collection.json` | [pm_workspace.png](../evidence/postman/pm_workspace.png) |
+| 2 | Collection, folder, sub-folder | 6 folder: `A-FR02 Login`, `B-FR09 Coupon`, `C-FR16 Import` (mỗi folder chia `Domain / State / Security / Schema / Extend`), `DD-FR02 Login (data file)`, `Mock`, `Regression` (tập con cho CI, xem [CI_CD_Report.md](CI_CD_Report.md)). Tên request bắt đầu bằng mã TC | `postman/HW06_EShop_API.postman_collection.json` | [pm_workspace.png](../evidence/postman/pm_workspace.png) |
 | 3 | Collection variables | `studentId`; thư viện script dùng chung `libPre`, `libTest`; JSON Schema `schema_LOGIN_200`, `schema_ERROR`, `schema_COUPON_200`, `schema_IMPORT_REPORT`; token cache `adminToken`, `userToken` | Collection → Variables | [pm_variables.png](../evidence/postman/pm_variables.png) |
 | 4 | Environment | `HW06 local (23120017)`: `baseUrl = http://localhost:3000`, `studentId`. `HW06 mock (23120017)`: `mockUrl` (URL Postman mock server), `mockToken`. Trong repo `mockUrl` để giá trị mẫu; mỗi người tự tạo mock và điền URL | `postman/local.postman_environment.json`, `postman/mock.postman_environment.json` | [pm_environment.png](../evidence/postman/pm_environment.png) |
 | 5 | Pre-request script cấp collection | Gắn header `X-Student-Id: 23120017` vào **mọi** request và `console.log` (đề §6.4, §11) | Collection → Scripts → Pre-request. Cùng script gán `badToken` cho 3 TC token sai (xem mục 3) | [pm_scripts.png](../evidence/postman/pm_scripts.png) |
@@ -21,7 +21,7 @@ Collection: `postman/HW06_EShop_API.postman_collection.json` (164 request), sinh
 | 13 | Monitor (chạy theo lịch trên cloud) | Monitor `HW06 Mock Monitor — 23120017` tạo bằng **⋯ → More → Create monitor**, region US (East), không environment (`mockUrl`, `mockToken` là biến collection). Lần chạy 10:05 09/12/2026: 6 request, 15/15 test Pass, trạng thái Healthy | `postman/HW06_Mock_Monitor.postman_collection.json` | [pm_monitor.png](../evidence/postman/pm_monitor.png) |
 | 14 | Collection Runner | Chạy collection `HW06 Mock Monitor` (Run type Functional, Local, 1 iteration): 6 request, 15/15 test Pass, 0 Skipped | Postman Runner | [pm_runner_mock.png](../evidence/postman/pm_runner_mock.png) |
 | 15 | Newman CLI + reporter `htmlextra` | Chạy chính thức từng API, xuất HTML + JSON | `reports/newman_*.html`, `.json` | [newman_A-FR02_cli.png](../evidence/newman_A-FR02_cli.png), [newman_A-FR02_html.png](../evidence/newman_A-FR02_html.png) |
-| 16 | Export collection / environment JSON | Collection, environment, data file lưu trong repo để chạy lại bằng Newman và CI | `postman/` | — |
+| 16 | Export collection / environment JSON | Collection, environment (`local`, `ci`, `mock`), data file lưu trong repo để chạy lại bằng Newman và CI (GitHub Actions chạy folder `Regression`) | `postman/`, `.github/workflows/api-tests.yml` | [ci_pass.png](../evidence/ci/ci_pass.png) |
 
 ## 2. Mock server và Monitor
 
