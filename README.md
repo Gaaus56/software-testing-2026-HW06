@@ -44,6 +44,53 @@ Nguồn: [`testcases/HW06_TestCases.xlsx`](testcases/HW06_TestCases.xlsx) sheet 
 - Mọi TC Fail đều ánh xạ vào bug thật của SUT ([docs/Bug_Report.md](docs/Bug_Report.md)); BUG-17 chung cho FR-09 và FR-16 nên tổng theo API (18) lớn hơn số bug (17). Issue mới #133–#137, bình luận HW06 ở 12 issue cũ.
 - CI ([docs/CI_CD_Report.md](docs/CI_CD_Report.md)): folder Regression 30 TC chạy trên mỗi lần push.
 
-## Tự đánh giá
+## Self-assessment
 
-_Điền khi nộp._
+| No. | Criteria | Grade | Self-Assessed Grade |
+|---|---|---|---|
+| 1 | API 1 — A-FR02 Login: AI sinh (63 TC) → audit → tự thêm 8 → chạy → 5 bug | 30 | 29 |
+| 2 | API 2 — B-FR09 Coupon: AI sinh (51 TC) → audit → tự thêm 6 → chạy → 6 bug | 30 | 29 |
+| 3 | API 3 — C-FR16 Import: AI sinh (48 TC) → audit → tự thêm 6 → chạy → 7 bug | 30 | 29 |
+| 4 | AI-driven API test generator (G9.5): sơ đồ tự vẽ + pseudocode + Agent Skill + video | 10 | 10 |
+| | **Total** | **100** | **97** |
+
+Lý do trừ điểm:
+- **A-FR02:** data-driven chạy bằng Newman `-d` thay vì Collection Runner, vì Postman Free khóa data file trong Runner. Hai TC biên thời gian khóa (29 s / 31 s) làm lần chạy dài nên không đưa vào CI.
+- **B-FR09:** `POST /api/coupon-usage` không có trong `api_specification.md`, nên oracle dựa vào SRS C5. Trạng thái "mã bị tắt" (`is_active = 0`) không đạt được qua API, nên dùng "mã đã xóa" làm trường hợp tương đương.
+- **C-FR16:** ràng buộc mức file CSV (đuôi, header, RFC 4180) nằm ở Web Admin, ngoài phạm vi API. Response của request import không còn trong Newman JSON, nên cột "Thực tế" lấy từ lần tái hiện bằng `curl`.
+
+## Tài liệu nộp (đề mục 14)
+
+| Yêu cầu | File |
+|---|---|
+| Report chính (MD + PDF) | [`docs/HW06_Report.md`](docs/HW06_Report.md); PDF trong `pdf/` |
+| Link repo public | https://github.com/Gaaus56/software-testing-2026-HW06 |
+| Postman collection + environment + data file | [`postman/HW06_EShop_API.postman_collection.json`](postman/HW06_EShop_API.postman_collection.json), [`postman/HW06_Mock_Monitor.postman_collection.json`](postman/HW06_Mock_Monitor.postman_collection.json), `postman/*.postman_environment.json`, [`postman/data/fr02_login_data.csv`](postman/data/fr02_login_data.csv) |
+| Newman HTML report (3 API + data-driven) | [`reports/`](reports/): `newman_A-FR02.html`, `newman_B-FR09.html`, `newman_C-FR16.html`, `newman_DD-FR02.html` (+ JSON; FR-16 nén gzip) |
+| Danh sách tính năng Postman | [`docs/Postman_Features.md`](docs/Postman_Features.md) (16 tính năng, ảnh trong [`evidence/postman/`](evidence/postman/)) |
+| CI/CD report (2 commit mẫu: xanh, đỏ đúng 1 TC) | [`docs/CI_CD_Report.md`](docs/CI_CD_Report.md), workflow [`.github/workflows/api-tests.yml`](.github/workflows/api-tests.yml), ảnh [`evidence/ci/`](evidence/ci/) |
+| Excel test case + test summary | [`testcases/HW06_TestCases.xlsx`](testcases/HW06_TestCases.xlsx); bảng TC từng API: [`A-FR02.md`](testcases/A-FR02.md), [`B-FR09.md`](testcases/B-FR09.md), [`C-FR16.md`](testcases/C-FR16.md); [`Spec_Digest.md`](testcases/Spec_Digest.md) |
+| Sơ đồ (tự vẽ) + pseudocode | [`generator/diagram.png`](generator/diagram.png) (nguồn [`diagram.drawio`](generator/diagram.drawio)), [`generator/pseudocode.md`](generator/pseudocode.md) |
+| Agent Skill + video | [`.claude/skills/api-test-generator/`](.claude/skills/api-test-generator/SKILL.md); video: VIDEO_LINK |
+| Bug report + ảnh trang Issues | [`docs/Bug_Report.md`](docs/Bug_Report.md), [`evidence/bugs/`](evidence/bugs/) (ảnh từng bug + `issues_hw06.png`) |
+| AI Critique + AI Audit (MD + PDF) | [`ai/AI_Critique.md`](ai/AI_Critique.md), [`ai/AI_Audit_Report.md`](ai/AI_Audit_Report.md), form [AI-03](ai/forms/AI-03_Disclosure_Form.md), [AI-04](ai/forms/AI-04_Reflective_Statement.md) (AI Category 4); prompt log `ai/prompt_logs/` (chỉ có trong zip) |
+| Git log | [`git_log.txt`](git_log.txt) |
+| OpenAPI (tùy chọn) | [`spec/openapi.yaml`](spec/openapi.yaml), audit [`docs/OpenAPI_Audit.md`](docs/OpenAPI_Audit.md) |
+| Chống gian lận (§11) | Console `X-Student-Id`: [`evidence/postman_console_xstudentid.png`](evidence/postman_console_xstudentid.png); Newman có `localhost`: [`evidence/newman_*_cli.png`](evidence/) |
+
+## Chạy lại
+
+```powershell
+# Terminal 1: backend EShop (DB seed lại mỗi lần khởi động)
+cd eshop-sut\backend ; node server.js
+
+# Terminal 2: repo này
+npm ci
+npx newman run postman/HW06_EShop_API.postman_collection.json -e postman/local.postman_environment.json --folder "A-FR02 Login" -r cli,htmlextra --reporter-htmlextra-export reports/newman_A-FR02.html
+npx newman run postman/HW06_EShop_API.postman_collection.json -e postman/local.postman_environment.json --folder "DD-FR02 Login (data file)" -d postman/data/fr02_login_data.csv -r cli,htmlextra
+
+# Sinh lại collection / Excel từ testcases/*.md, xuất PDF
+python scripts/build_collection.py
+python scripts/build_excel.py
+npm run pdf
+```

@@ -2,11 +2,14 @@
   "name": "software-testing-2026-hw06",
   "version": "1.0.0",
   "private": true,
-  "description": "HW06 API Testing on EShop (23120017): Postman collection chạy bằng Newman, local và trên GitHub Actions.",
+  "description": "HW06 API Testing on EShop (23120017): Postman collection chạy bằng Newman, local và trên GitHub Actions; xuất PDF tài liệu.",
   "scripts": {
-    "newman:version": "newman --version"
+    "newman:version": "newman --version",
+    "pdf": "node scripts/export-pdf.mjs"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "markdown-it": "^14.3.3",
     "newman": "^6.2.1",
     "newman-reporter-htmlextra": "^1.23.1"
   }
