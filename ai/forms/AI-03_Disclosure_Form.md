@@ -50,3 +50,11 @@ Claude Code (VS Code extension), model Claude Opus 5.5. Không dùng công cụ 
   - **tự vẽ sơ đồ generator** (AI từ chối vẽ);
   - quay video demo skill;
   - đọc lại tài liệu, chốt AI Critique và tự chấm điểm.
+
+## Student Signature
+
+| Field | Value |
+|---|---|
+| Student name | Trần Thanh An (23120017) |
+| Date | 09/12/2026 |
+| Signature | <img src="signature.png" alt="Chữ ký: An" height="60"> |

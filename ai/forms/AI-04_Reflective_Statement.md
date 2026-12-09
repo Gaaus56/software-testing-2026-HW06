@@ -74,4 +74,4 @@ By signing below, I confirm that this reflective statement is honest and accurat
 | Course | CS423 / CSC13003 – Software Testing |
 | Instructor | Dr. Lam Quang Vu / Dr. Tran Duy Hoang / MSc. Tran Thi Bich Hanh / MSc. Truong Phuoc Loc / MSc. Ho Tuan Thanh |
 | Date | 09/12/2026 |
-| Signature | SIGNATURE |
+| Signature | <img src="signature.png" alt="Chữ ký: An" height="60"> |
