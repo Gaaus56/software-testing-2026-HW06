@@ -10439,6 +10439,55 @@
                   }
                 }
               ]
+            },
+            {
+              "name": "A-FR02-D-01 Đúng email + mật khẩu (user)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "login"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"email\": \"test@eshop.com\", \"password\": \"Test1234!\"}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      ""
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.success(); pm.test('user.email đúng', function(){ pm.expect(T.json().user.email).to.eql('test@eshop.com'); });"
+                    ]
+                  }
+                }
+              ]
             }
           ]
         },
