@@ -11,6 +11,7 @@ Thiết kế:
 - Mỗi TC tự chuẩn bị trạng thái (tài khoản riêng, mã riêng, đếm DB) nên chạy độc lập, chạy lại không trùng.
 - Kỳ vọng theo ĐẶC TẢ (file testcases/*.md mục 5–6). TC trúng bug sẽ Fail: không sửa test cho Pass.
 """
+import copy
 import json
 import sys
 import uuid
@@ -640,9 +641,45 @@ def mock_folder():
                   "Mỗi request có 1 Example theo đặc tả FR-02, FR-09, FR-16. Không có mockUrl thì tự bỏ qua (Newman local, CI).")
 
 
+# ----------------------------------------------------------------------------------------------
+# Regression (CI): bản sao các TC đang Pass ở lần chạy chính thức (reports/newman_*.json).
+# Toàn bộ suite luôn có TC Fail vì bug thật của SUT, nên pipeline chỉ "xanh" được trên tập con này.
+# Không lấy TC chờ lâu (S-05r chờ 29 s, S-06 chờ 31 s) hay TC nặng (C-FR16-SEC-09r 1.000 dòng).
+# REG_FAIL: TC cố ý thêm để minh họa pipeline đỏ (đúng 1 TC Fail vì bug thật).
+# ----------------------------------------------------------------------------------------------
+REGRESSION = {
+    "A-FR02": ["A-FR02-D-03", "A-FR02-D-04r", "A-FR02-D-14", "A-FR02-D-24", "A-FR02-S-01", "A-FR02-S-04",
+               "A-FR02-SEC-05", "A-FR02-SEC-09", "A-FR02-SC-06", "A-FR02-E-01"],
+    "B-FR09": ["B-FR09-D-02", "B-FR09-D-04", "B-FR09-D-09", "B-FR09-D-20", "B-FR09-S-03", "B-FR09-S-07",
+               "B-FR09-SEC-05", "B-FR09-SEC-07", "B-FR09-SC-02", "B-FR09-SC-03"],
+}
+REG_FAIL = []
+
+
+def regression_folder(folders):
+    by_id = {}
+    def walk(it):
+        for x in it:
+            if "item" in x:
+                walk(x["item"])
+            else:
+                by_id[x["name"].split(" ")[0]] = x
+    walk(folders)
+    subs = []
+    for api, ids in REGRESSION.items():
+        ids = ids + [t for t in REG_FAIL if t.startswith(api)]
+        if ids:
+            subs.append({"name": "Regression " + api, "item": [copy.deepcopy(by_id[t]) for t in ids]})
+    return {"name": "Regression",
+            "description": "Tập con chạy trên GitHub Actions (.github/workflows/api-tests.yml): các TC đang Pass ở lần chạy chính thức. "
+                           "Toàn bộ suite luôn có TC Fail vì bug thật của SUT (docs/Bug_Report.md).",
+            "item": subs}
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     items = [fr02(), fr09(), fr16(), dd_fr02(), mock_folder()]
+    items.append(regression_folder(items[:3]))
     variables = [{"key": "studentId", "value": "23120017"}, {"key": "adminToken", "value": ""}, {"key": "userToken", "value": ""},
                  {"key": "libPre", "value": LIB_PRE.strip()}, {"key": "libTest", "value": LIB_TEST.strip()}]
     variables += [{"key": "schema_" + k, "value": json.dumps(v, ensure_ascii=False)} for k, v in SCHEMAS.items()]
@@ -661,6 +698,8 @@ def main():
            "values": [{"key": "baseUrl", "value": "http://localhost:3000", "type": "default", "enabled": True},
                       {"key": "studentId", "value": "23120017", "type": "default", "enabled": True}]}
     (OUT / "local.postman_environment.json").write_text(json.dumps(env, ensure_ascii=False, indent=2), encoding="utf-8")
+    cenv = dict(env, id="6f1d0c56-2b8e-5c1a-9a51-6d2f3c7e8a10", name="HW06 ci (23120017)")
+    (OUT / "ci.postman_environment.json").write_text(json.dumps(cenv, ensure_ascii=False, indent=2), encoding="utf-8")
     mock_coll = {
         "info": {"_postman_id": "b8e87374-9db1-5a66-b529-8e81704d69a2", "name": "HW06 Mock Monitor — 23120017",
                  "description": "Bản tách riêng folder Mock của HW06 EShop API để chạy Postman Monitor (monitor chạy trên cloud, luôn chạy cả collection, "

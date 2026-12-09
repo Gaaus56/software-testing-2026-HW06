@@ -9901,6 +9901,1130 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Regression",
+      "description": "Tập con chạy trên GitHub Actions (.github/workflows/api-tests.yml): các TC đang Pass ở lần chạy chính thức. Toàn bộ suite luôn có TC Fail vì bug thật của SUT (docs/Bug_Report.md).",
+      "item": [
+        {
+          "name": "Regression A-FR02",
+          "item": [
+            {
+              "name": "A-FR02-D-03 Email chưa đăng ký",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "login"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"email\":\"nobody.d03.{{ts}}@eshop.test\",\"password\":\"Valid@123\"}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      ""
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.status(401); T.noToken(); T.hasError();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A-FR02-D-04r Email thiếu @",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "login"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"email\": \"test.eshop.com\", \"password\": \"Test1234!\"}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "",
+                      "runSteps([",
+                      "  S.probe",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.generic();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A-FR02-D-14 Sai mật khẩu (tài khoản riêng)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "login"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"email\":\"{{em}}\",\"password\":\"Wrong@123\"}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "pm.variables.set('em', 'fr02.' + TS + '@eshop.test');",
+                      "runSteps([",
+                      "  S.probe,",
+                      "  S.reg('em')",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.generic();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A-FR02-D-24 Body JSON hỏng",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "login"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{bad"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      ""
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.status(400);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A-FR02-S-01 S0 → S1: sai 1 lần",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "login"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"email\":\"{{em}}\",\"password\":\"Wrong@123\"}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "pm.variables.set('em', 'fr02.' + TS + '@eshop.test');",
+                      "runSteps([",
+                      "  S.probe,",
+                      "  S.reg('em')",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.generic();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A-FR02-S-04 Đúng mật khẩu ngay sau 3 lần sai bị từ chối (đang khóa)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "login"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"email\":\"{{em}}\",\"password\":\"Valid@123\"}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "pm.variables.set('em', 'fr02.' + TS + '@eshop.test');",
+                      "runSteps([",
+                      "  S.reg('em'),",
+                      "  S.wrong('em', 'wrong1'),",
+                      "  S.wrong('em', 'wrong2'),",
+                      "  S.wrong('em', 'wrong3')",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.locked();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A-FR02-SEC-05 SQLi luôn đúng",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "login"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"email\": \"' OR '1'='1\", \"password\": \"' OR '1'='1\"}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "",
+                      "runSteps([",
+                      "  S.probe",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.generic();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A-FR02-SEC-09 Email không tồn tại và sai mật khẩu trả giống nhau",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "login"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"email\":\"{{em}}\",\"password\":\"Wrong@123\"}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "pm.variables.set('em', 'fr02.' + TS + '@eshop.test');",
+                      "runSteps([",
+                      "  S.reg('em'),",
+                      "  { name: 'ghost', path: '/api/login', body: function(){ return { email: 'nobody.sec09.' + TS + '@eshop.test', password: 'Wrong@123' }; } }",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "var g = T.step('ghost'); pm.test('Cùng status', function(){ pm.expect(pm.response.code).to.eql(g.code); }); pm.test('Cùng error', function(){ pm.expect(T.json().error).to.eql(g.json.error); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A-FR02-SC-06 401 khớp ERROR",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "login"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"email\":\"{{em}}\",\"password\":\"Wrong@123\"}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "pm.variables.set('em', 'fr02.' + TS + '@eshop.test');",
+                      "runSteps([",
+                      "  S.reg('em')",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.status(401); T.schema('ERROR'); T.noToken();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "A-FR02-E-01 Gửi kèm role=admin không leo quyền",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "login"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"email\": \"test@eshop.com\", \"password\": \"Test1234!\", \"role\": \"admin\"}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      ""
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.status(200); pm.test('user.role = user', function(){ pm.expect(T.json().user.role).to.eql('user'); }); pm.test('JWT role = user', function(){ pm.expect(T.jwt(T.json().token).role).to.eql('user'); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Regression B-FR09",
+          "item": [
+            {
+              "name": "B-FR09-D-02 BIGBUY 600.000",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/apply-coupon",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "apply-coupon"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"code\": \"BIGBUY\", \"total_amount\": 600000, \"user_id\": 2}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "",
+                      "runSteps([",
+                      "  S.userToken",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.coupon(50000, 550000);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "B-FR09-D-04 Mã không tồn tại",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/apply-coupon",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "apply-coupon"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"code\": \"NOPE2026\", \"total_amount\": 500000, \"user_id\": 2}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "",
+                      "runSteps([",
+                      "  S.userToken",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.reject();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "B-FR09-D-09 SAVE10 min − 1",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/apply-coupon",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "apply-coupon"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"code\": \"SAVE10\", \"total_amount\": 299999, \"user_id\": 2}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "",
+                      "runSteps([",
+                      "  S.userToken",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.reject();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "B-FR09-D-20 EXPIRED (C2)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/apply-coupon",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "apply-coupon"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"code\": \"EXPIRED\", \"total_amount\": 500000, \"user_id\": 2}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "",
+                      "runSteps([",
+                      "  S.userToken",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.reject();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "B-FR09-S-03 VIP100 dùng 1/2 vẫn được",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tok}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/apply-coupon",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "apply-coupon"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"code\": \"VIP100\", \"total_amount\": 400000,\"user_id\":{{uid}}}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "pm.variables.set('em', 'fr09.' + TS + '@eshop.test');",
+                      "runSteps([",
+                      "  S.reg('em'),",
+                      "  S.login('em', null, 'tok', 'uid'),",
+                      "  S.apply('tok','VIP100',400000,'apply1',{ cid: function(j){ return j.coupon_id; } }),",
+                      "  S.usage('tok',function(){ return V('cid'); },'usage1')",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.coupon(100000, 300000);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "B-FR09-S-07 Mã hết hạn hôm qua",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tok}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/apply-coupon",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "apply-coupon"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"code\":\"{{c07}}\",\"total_amount\":200000,\"user_id\":{{uid}}}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "pm.variables.set('em', 'fr09.' + TS + '@eshop.test');",
+                      "runSteps([",
+                      "  S.reg('em'),",
+                      "  S.login('em', null, 'tok', 'uid'),",
+                      "  S.adminToken,",
+                      "  S.coupon('c07','S07','fixed',20000,100000,function(){ return day(-1); },1)",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.reject();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "B-FR09-SEC-05 SQLi luôn đúng ở code",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/apply-coupon",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "apply-coupon"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"code\": \"' OR '1'='1\", \"total_amount\": 500000, \"user_id\": 2}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "",
+                      "runSteps([",
+                      "  S.userToken",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.reject();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "B-FR09-SEC-07 coupon-usage không token",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/coupon-usage",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "coupon-usage"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"coupon_id\": 1}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      ""
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.auth401();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "B-FR09-SC-02 final = total − discount, discount ≤ total",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/apply-coupon",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "apply-coupon"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"code\": \"SAVE10\", \"total_amount\": 500000, \"user_id\": 2}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "",
+                      "runSteps([",
+                      "  S.userToken",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.status(200); var j = T.json(); pm.test('final = total − discount', function(){ pm.expect(j.final_amount).to.eql(500000 - j.discount_amount); }); pm.test('discount ≤ total', function(){ pm.expect(j.discount_amount).to.be.at.most(500000); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "B-FR09-SC-03 apply 200 (fixed) khớp COUPON_200",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{userToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/apply-coupon",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "apply-coupon"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"code\": \"BIGBUY\", \"total_amount\": 600000, \"user_id\": 2}"
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libPre'));",
+                      "",
+                      "runSteps([",
+                      "  S.userToken",
+                      "], function () {",
+                      "",
+                      "});"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "eval(pm.collectionVariables.get('libTest'));",
+                      "T.status(200); T.schema('COUPON_200'); pm.test('discount = 50.000', function(){ pm.expect(T.json().discount_amount).to.eql(50000); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }

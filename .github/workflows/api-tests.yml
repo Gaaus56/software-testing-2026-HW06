@@ -1,0 +1,65 @@
+# HW06 (23120017): chạy folder Regression của Postman collection bằng Newman trên mỗi lần push.
+# SUT: EShop (https://github.com/ttbhanh/eshop-sut) commit 85af3ba, backend http://localhost:3000.
+# Regression = các TC đang Pass ở lần chạy chính thức; toàn bộ suite luôn có TC Fail vì bug thật
+# của SUT (docs/Bug_Report.md), nên chỉ tập con này mới cho pipeline xanh. Xem docs/CI_CD_Report.md.
+name: API tests (Newman regression)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Clone SUT (eshop-sut @ 85af3ba)
+        run: |
+          git clone https://github.com/ttbhanh/eshop-sut sut
+          git -C sut checkout 85af3ba
+
+      - name: Install SUT backend
+        working-directory: sut/backend
+        run: npm ci
+
+      - name: Start SUT backend (background)
+        working-directory: sut/backend
+        run: nohup node server.js > "$GITHUB_WORKSPACE/sut.log" 2>&1 &
+
+      - name: Wait for port 3000
+        run: |
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null http://localhost:3000/api/products; then echo "SUT ready after ${i}s"; exit 0; fi
+            sleep 1
+          done
+          echo "SUT did not start"; cat sut.log; exit 1
+
+      - name: Install Newman
+        run: npm ci
+
+      - name: Run Newman (folder Regression)
+        run: >
+          npx newman run postman/HW06_EShop_API.postman_collection.json
+          --folder "Regression"
+          -e postman/ci.postman_environment.json
+          -r cli,htmlextra,junit
+          --reporter-htmlextra-export newman/regression.html
+          --reporter-junit-export newman/regression.xml
+
+      - name: Upload Newman report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-regression-report
+          path: |
+            newman/
+            sut.log
