@@ -655,7 +655,7 @@ REGRESSION = {
     "C-FR16": ["C-FR16-D-01", "C-FR16-D-03", "C-FR16-D-07", "C-FR16-D-12", "C-FR16-S-01", "C-FR16-S-07",
                "C-FR16-SEC-01", "C-FR16-SEC-05", "C-FR16-SC-01r", "C-FR16-SC-04"],
 }
-REG_FAIL = ["A-FR02-D-01"]  # BUG-01 (#121): response login trả user.password
+REG_FAIL = []  # đã dùng A-FR02-D-01 (BUG-01, #121) để minh họa run đỏ ở commit bb3e59b
 
 
 def regression_folder(folders):
