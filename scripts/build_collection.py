@@ -567,8 +567,8 @@ def dd_fr02():
 # Monitor chạy trên cloud nên không gọi được localhost: monitor chạy collection riêng HW06_Mock_Monitor vào mock.
 # ==============================================================================================
 JWT_EX = "mock-header.mock-payload.mock-signature"  # không dùng chuỗi eyJ…: Secret Scanner của Postman chặn import
-MOCK_PRE = ("if (!pm.environment.get('mockUrl')) {\n"
-            "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock), bỏ qua request');\n"
+MOCK_PRE = ("if (!pm.variables.get('mockUrl')) {\n"
+            "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock hoặc biến collection), bỏ qua request');\n"
             "  pm.execution.skipRequest();\n"
             "}")
 MOCK_CASES = [  # tên example chỉ dùng ASCII: nó đi trong header x-mock-response-name

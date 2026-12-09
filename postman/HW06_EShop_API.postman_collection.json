@@ -9272,8 +9272,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (!pm.environment.get('mockUrl')) {",
-                  "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock), bỏ qua request');",
+                  "if (!pm.variables.get('mockUrl')) {",
+                  "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock hoặc biến collection), bỏ qua request');",
                   "  pm.execution.skipRequest();",
                   "}"
                 ]
@@ -9378,8 +9378,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (!pm.environment.get('mockUrl')) {",
-                  "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock), bỏ qua request');",
+                  "if (!pm.variables.get('mockUrl')) {",
+                  "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock hoặc biến collection), bỏ qua request');",
                   "  pm.execution.skipRequest();",
                   "}"
                 ]
@@ -9488,8 +9488,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (!pm.environment.get('mockUrl')) {",
-                  "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock), bỏ qua request');",
+                  "if (!pm.variables.get('mockUrl')) {",
+                  "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock hoặc biến collection), bỏ qua request');",
                   "  pm.execution.skipRequest();",
                   "}"
                 ]
@@ -9602,8 +9602,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (!pm.environment.get('mockUrl')) {",
-                  "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock), bỏ qua request');",
+                  "if (!pm.variables.get('mockUrl')) {",
+                  "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock hoặc biến collection), bỏ qua request');",
                   "  pm.execution.skipRequest();",
                   "}"
                 ]
@@ -9716,8 +9716,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (!pm.environment.get('mockUrl')) {",
-                  "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock), bỏ qua request');",
+                  "if (!pm.variables.get('mockUrl')) {",
+                  "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock hoặc biến collection), bỏ qua request');",
                   "  pm.execution.skipRequest();",
                   "}"
                 ]
@@ -9831,8 +9831,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (!pm.environment.get('mockUrl')) {",
-                  "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock), bỏ qua request');",
+                  "if (!pm.variables.get('mockUrl')) {",
+                  "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock hoặc biến collection), bỏ qua request');",
                   "  pm.execution.skipRequest();",
                   "}"
                 ]
