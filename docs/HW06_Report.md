@@ -192,7 +192,7 @@ Chi tiết trong [`docs/CI_CD_Report.md`](CI_CD_Report.md).
 | Sơ đồ (tự vẽ, draw.io) | [`generator/diagram.png`](../generator/diagram.png), [`generator/diagram.drawio`](../generator/diagram.drawio) |
 | Pseudocode (theo đúng các khối của sơ đồ) | [`generator/pseudocode.md`](../generator/pseudocode.md) |
 | Agent Skill | [`.claude/skills/api-test-generator/SKILL.md`](../.claude/skills/api-test-generator/SKILL.md), công cụ [`apigen.py`](../.claude/skills/api-test-generator/scripts/apigen.py) |
-| Video demo | VIDEO_LINK |
+| Video demo | [YouTube](https://youtu.be/6XLXPMBWsFI) |
 
 **Thiết kế:**
 - 8 bước, trong đó có 3 cổng người duyệt:
@@ -210,7 +210,12 @@ Mỗi khối thiết kế xuất phát từ một lỗi AI đã gặp khi làm t
 
 **Kiểm chứng:**
 - Ví dụ `example_tcs.json` (login): 19/19 assertion Pass.
-- Chạy thử trên API mới FR-07 giỏ hàng (`POST /api/cart`): skill tìm ra bug thêm trùng sản phẩm tạo 2 dòng.
+- **Demo trong video**, trên API mới FR-07 giỏ hàng (`POST /api/cart`, đọc lại bằng `GET /api/cart`). Kết quả trong [`generator/runs/X-FR07/`](../generator/runs/X-FR07/summary.md):
+  - AI sinh 55 TC; `apigen check` cho 0 lỗi, độ phủ 36/36 sau 1 vòng;
+  - audit: 50 VALID / 3 INCOMPLETE / 2 INVALID;
+  - tự thêm 5 TC;
+  - Newman chạy 58 TC: 21 Pass, 37 Fail, gom thành 6 bug. Các bug gồm: không kiểm đầu vào; không gộp dòng cùng sản phẩm; giá lấy từ client; lưu trường thừa; token sai trả 403; JSON hỏng lộ stack trace.
+  - 3 TC tự thêm Fail (E-03, E-04, E-05). Đây là biến thể mới của BUG-C1 và BUG-C3 (không gửi `price`, body là mảng, `id` là chuỗi số).
 
 ## 7. OpenAPI (tùy chọn)
 

@@ -1,6 +1,6 @@
 # AI-driven API test generator — pseudocode
 
-Sơ đồ (tự vẽ): [diagram.png](diagram.png). Hiện thực: Agent Skill [`.claude/skills/api-test-generator/`](../.claude/skills/api-test-generator/SKILL.md), công cụ [`apigen.py`](../.claude/skills/api-test-generator/scripts/apigen.py).
+Sơ đồ (tự vẽ): [diagram.png](diagram.png). Hiện thực: Agent Skill [`.claude/skills/api-test-generator/`](../.claude/skills/api-test-generator/SKILL.md), công cụ [`apigen.py`](../.claude/skills/api-test-generator/scripts/apigen.py). Video demo: [YouTube](https://youtu.be/6XLXPMBWsFI), kết quả [`runs/X-FR07/`](runs/X-FR07/summary.md).
 
 Ký hiệu: `LLM(...)` = gọi mô hình (Claude Code), `HUMAN(...)` = cổng người duyệt (chặn đến khi có quyết định), `TOOL(...)` = chương trình tất định (không dùng LLM).
 

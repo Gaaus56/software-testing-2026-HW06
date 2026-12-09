@@ -42,6 +42,7 @@
 | 55–56 | 10:36–10:39 09/12 | OpenAPI; duyệt 14 mục audit | `spec/openapi.yaml` (`[spec][gen]`), danh sách 14 lỗi, `[spec][audit]` |
 | 57–59 | 10:42–11:07 09/12 | Xin code mẫu draw.io; kiểm tra ảnh sơ đồ 2 lần | **Từ chối viết code sơ đồ**, đưa danh sách khối và thao tác draw.io; nhận xét chữ tràn khung, thiếu nhãn nhánh, thiếu nhánh "Không" ở Cổng 2 |
 | 60 | 11:21 09/12 | Hoàn thành việc 30–32 | Pseudocode khớp sơ đồ; report chính; tài liệu AI; README; PDF; git log |
+| 61 | 09/12 | Đã quay video (link); thêm chữ ký; xuất lại prompt log; kiểm tra bài; tự chấm 100; lệnh zip | Chèn link video, chữ ký AI-04, kiểm tra repo, PDF, git log, lệnh nén zip |
 
 ## 2. Instructions (read before filling)
 
@@ -76,7 +77,7 @@
 | 12 | Prompt 35–50 | Hướng dẫn Example, mock, monitor, runner; `docs/Postman_Features.md` | INCOMPLETE | Hướng dẫn sai 3 lần với Postman Desktop thật: bảo bấm ô nhãn màu tưởng là "set active"; không biết Monitor chỉ đọc biến đã sync lên cloud; Runner bản này không có ô chọn environment | Sinh viên chụp màn hình để AI sửa hướng dẫn; dùng biến collection (cách C); sync biến lên cloud → monitor 15/15 |
 | 13 | Prompt 51–53 | Workflow CI, folder Regression, `docs/CI_CD_Report.md` | VALID | Run xanh 92/92; run đỏ đúng 1 assertion (A-FR02-D-01); xanh trở lại sau khi bỏ TC minh họa (§6 công cụ CI) | Sinh viên chụp ảnh Actions; nâng action `@v7` khi có cảnh báo Node 20 |
 | 14 | Prompt 54 | `scripts/build_excel.py`, `HW06_TestCases.xlsx` | INCOMPLETE | Bản đầu đếm DD-FR02 thành 18 lượt (Newman ghi trùng execution khi dùng `pm.sendRequest`) | Gom theo `cursor.iteration`, đối chiếu lại với README trước khi commit |
-| 15 | Prompt 54 | Skill `api-test-generator` (`SKILL.md`, `apigen.py`, references) | INCOMPLETE | `check` báo nhầm TC INCOMPLETE đã xử lý là "hai nghĩa"; `oracle_rules.md` ghi sai "5 bug" chỉ TC tự thêm tìm ra (đúng là 3) | Sửa trước khi commit; chạy thử trên FR-07 giỏ hàng (tìm ra bug thêm trùng); video demo |
+| 15 | Prompt 54 | Skill `api-test-generator` (`SKILL.md`, `apigen.py`, references) | INCOMPLETE | `check` báo nhầm TC INCOMPLETE đã xử lý là "hai nghĩa"; `oracle_rules.md` ghi sai "5 bug" chỉ TC tự thêm tìm ra (đúng là 3) | Sửa trước khi commit; **sinh viên quay video demo** trên FR-07 giỏ hàng: tự duyệt 3 cổng (sửa đề xuất 404 → 400 của AI ở cổng 1), 58 TC, 6 bug (`generator/runs/X-FR07/`) |
 | 16 | Prompt 54, 57 | Yêu cầu vẽ sơ đồ / code mẫu draw.io | (không tạo) | AI từ chối vì đề yêu cầu sơ đồ **tự vẽ** (§7, §11) | **Sinh viên tự vẽ** trên draw.io; AI chỉ nhận xét ảnh (Prompt 58–59), sinh viên tự sửa |
 | 17 | Prompt 60 | `generator/pseudocode.md` | VALID | Từng khối và nhánh quay lại khớp sơ đồ (Cổng 1 → B1, vòng check → B2, Cổng 2 → B5, Cổng 3 → B6, TC sai → B5) | Đối chiếu với sơ đồ |
 | 18 | Prompt 55 | `spec/openapi.yaml` bản AI | INCOMPLETE | Hợp lệ cú pháp nhưng chỉ có 200; tiền là `integer`; thiếu `coupon-usage`, bảo mật `apply-coupon`, ràng buộc | Duyệt 14 phát hiện (`docs/OpenAPI_Audit.md`), commit `[spec][audit]` |
@@ -117,3 +118,11 @@
 - Mỗi TC Fail phải quy được về một dòng mã hoặc một bug.
 - Phần cần sáng tạo kiểm thử (kết hợp State × Security, mass assignment) do người làm bài tự nghĩ.
 - Bằng chứng (lần chạy chính thức, ảnh, issue, sơ đồ) do người làm bài tự tạo.
+
+## Student Signature
+
+| Field | Value |
+|---|---|
+| Student name | Trần Thanh An (23120017) |
+| Date | 09/12/2026 |
+| Signature | <img src="forms/signature.png" alt="Chữ ký: An" height="60"> |

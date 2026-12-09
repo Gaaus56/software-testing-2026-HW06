@@ -48,16 +48,31 @@ Nguồn: [`testcases/HW06_TestCases.xlsx`](testcases/HW06_TestCases.xlsx) sheet 
 
 | No. | Criteria | Grade | Self-Assessed Grade |
 |---|---|---|---|
-| 1 | API 1 — A-FR02 Login: AI sinh (63 TC) → audit → tự thêm 8 → chạy → 5 bug | 30 | 29 |
-| 2 | API 2 — B-FR09 Coupon: AI sinh (51 TC) → audit → tự thêm 6 → chạy → 6 bug | 30 | 29 |
-| 3 | API 3 — C-FR16 Import: AI sinh (48 TC) → audit → tự thêm 6 → chạy → 7 bug | 30 | 29 |
+| 1 | API 1 — A-FR02 Login: AI sinh (63 TC) → audit → tự thêm 8 → chạy → 5 bug | 30 | 30 |
+| 2 | API 2 — B-FR09 Coupon: AI sinh (51 TC) → audit → tự thêm 6 → chạy → 6 bug | 30 | 30 |
+| 3 | API 3 — C-FR16 Import: AI sinh (48 TC) → audit → tự thêm 6 → chạy → 7 bug | 30 | 30 |
 | 4 | AI-driven API test generator (G9.5): sơ đồ tự vẽ + pseudocode + Agent Skill + video | 10 | 10 |
-| | **Total** | **100** | **97** |
+| | **Total** | **100** | **100** |
 
-Lý do trừ điểm:
-- **A-FR02:** data-driven chạy bằng Newman `-d` thay vì Collection Runner, vì Postman Free khóa data file trong Runner. Hai TC biên thời gian khóa (29 s / 31 s) làm lần chạy dài nên không đưa vào CI.
-- **B-FR09:** `POST /api/coupon-usage` không có trong `api_specification.md`, nên oracle dựa vào SRS C5. Trạng thái "mã bị tắt" (`is_active = 0`) không đạt được qua API, nên dùng "mã đã xóa" làm trường hợp tương đương.
-- **C-FR16:** ràng buộc mức file CSV (đuôi, header, RFC 4180) nằm ở Web Admin, ngoài phạm vi API. Response của request import không còn trong Newman JSON, nên cột "Thực tế" lấy từ lần tái hiện bằng `curl`.
+Căn cứ:
+- **Mỗi API đủ 5 phần của pipeline:**
+  - AI sinh ≥ 35 TC, phủ đủ phân hoạch miền, chuyển trạng thái, SEC, schema;
+  - audit từng TC có nhãn và lý do;
+  - tự thêm ≥ 5 TC kèm lý do AI bỏ sót;
+  - chạy bằng Postman + Newman, có `X-Student-Id` và HTML report;
+  - mỗi bug có issue hoặc bình luận kèm ảnh.
+- **Toàn bộ suite:**
+  - 16 tính năng Postman, trong đó có data-driven, mock server, monitor;
+  - CI có 2 commit mẫu: một run xanh và một run đỏ đúng 1 TC;
+  - Excel và test summary sinh tự động từ dữ liệu chạy.
+- **Generator:**
+  - sơ đồ tự vẽ (draw.io), pseudocode theo đúng các khối;
+  - Agent Skill có bộ kiểm tất định và 3 cổng người duyệt;
+  - video demo trên API mới (FR-07 giỏ hàng: 58 TC, 6 bug), kết quả ở [`generator/runs/X-FR07/`](generator/runs/X-FR07/summary.md).
+- **Giới hạn đã nêu rõ** trong [report mục 8](docs/HW06_Report.md#8-giới-hạn), có cách xử lý tương đương:
+  - data-driven chạy bằng Newman `-d` vì Postman Free khóa data file trong Runner;
+  - `coupon-usage` không có trong `api_specification.md` nên oracle dựa vào SRS C5;
+  - ràng buộc mức file CSV nằm ngoài phạm vi API.
 
 ## Tài liệu nộp (đề mục 14)
 
@@ -71,7 +86,7 @@ Lý do trừ điểm:
 | CI/CD report (2 commit mẫu: xanh, đỏ đúng 1 TC) | [`docs/CI_CD_Report.md`](docs/CI_CD_Report.md), workflow [`.github/workflows/api-tests.yml`](.github/workflows/api-tests.yml), ảnh [`evidence/ci/`](evidence/ci/) |
 | Excel test case + test summary | [`testcases/HW06_TestCases.xlsx`](testcases/HW06_TestCases.xlsx); bảng TC từng API: [`A-FR02.md`](testcases/A-FR02.md), [`B-FR09.md`](testcases/B-FR09.md), [`C-FR16.md`](testcases/C-FR16.md); [`Spec_Digest.md`](testcases/Spec_Digest.md) |
 | Sơ đồ (tự vẽ) + pseudocode | [`generator/diagram.png`](generator/diagram.png) (nguồn [`diagram.drawio`](generator/diagram.drawio)), [`generator/pseudocode.md`](generator/pseudocode.md) |
-| Agent Skill + video | [`.claude/skills/api-test-generator/`](.claude/skills/api-test-generator/SKILL.md); video: VIDEO_LINK |
+| Agent Skill + video | [`.claude/skills/api-test-generator/`](.claude/skills/api-test-generator/SKILL.md); video: [YouTube](https://youtu.be/6XLXPMBWsFI) |
 | Bug report + ảnh trang Issues | [`docs/Bug_Report.md`](docs/Bug_Report.md), [`evidence/bugs/`](evidence/bugs/) (ảnh từng bug + `issues_hw06.png`) |
 | AI Critique + AI Audit (MD + PDF) | [`ai/AI_Critique.md`](ai/AI_Critique.md), [`ai/AI_Audit_Report.md`](ai/AI_Audit_Report.md), form [AI-03](ai/forms/AI-03_Disclosure_Form.md), [AI-04](ai/forms/AI-04_Reflective_Statement.md) (AI Category 4); prompt log `ai/prompt_logs/` (chỉ có trong zip) |
 | Git log | [`git_log.txt`](git_log.txt) |
