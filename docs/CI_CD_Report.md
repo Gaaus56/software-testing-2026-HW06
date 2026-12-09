@@ -123,7 +123,7 @@ Toàn bộ suite (157 TC của 3 API) **luôn có TC Fail** vì bug thật của
 | A-FR02 Login | D-03, D-04r, D-14, D-24, S-01, S-04, SEC-05, SEC-09, SC-06, E-01 |
 | B-FR09 Coupon | D-02, D-04, D-09, D-20, S-03, S-07, SEC-05, SEC-07, SC-02, SC-03 |
 | C-FR16 Import | D-01, D-03, D-07, D-12, S-01, S-07, SEC-01, SEC-05, SC-01r, SC-04 |
-| TC Fail minh họa (`REG_FAIL`) | A-FR02-D-01 (mục 3.3) |
+| TC Fail minh họa (`REG_FAIL`) | A-FR02-D-01 (mục 3.3), chỉ có ở commit `bb3e59b`–`3af2aef`; từ `567d462` danh sách rỗng, pipeline xanh trở lại |
 
 ## 3. Các lần chạy
 
@@ -132,6 +132,8 @@ Toàn bộ suite (157 TC của 3 API) **luôn có TC Fail** vì bug thật của
 | 1 | [`135afc3`](https://github.com/Gaaus56/software-testing-2026-HW06/commit/135afc3) `[CI][pipeline] Run Newman regression subset on every push` | Thêm workflow, `ci` environment, folder Regression (A-FR02, B-FR09) | [#48218910711](https://github.com/Gaaus56/software-testing-2026-HW06/actions/runs/48218910711) | ✅ 20 TC, 55/55 assertion, job 15 s |
 | 2 | [`4477534`](https://github.com/Gaaus56/software-testing-2026-HW06/commit/4477534) `[CI][pass] Run the regression subset with all tests passing` | Thêm 10 TC C-FR16; nâng action lên `@v7` (bỏ cảnh báo Node 20) | [#48219062947](https://github.com/Gaaus56/software-testing-2026-HW06/actions/runs/48219062947) | ✅ 30 TC, 92/92 assertion, job 17 s |
 | 3 | [`bb3e59b`](https://github.com/Gaaus56/software-testing-2026-HW06/commit/bb3e59b) `[CI][fail] Add a test case that fails on login response leaking user.password (A-FR02-D-01, #121)` | Thêm đúng 1 TC vào Regression | [#48219169371](https://github.com/Gaaus56/software-testing-2026-HW06/actions/runs/48219169371) | ❌ 31 TC, 96 assertion, **1 Fail** |
+| 4 | [`3af2aef`](https://github.com/Gaaus56/software-testing-2026-HW06/commit/3af2aef) `[CI][report] Add CI/CD report with run links` | Thêm report này (TC minh họa vẫn trong Regression) | [#48219975735](https://github.com/Gaaus56/software-testing-2026-HW06/actions/runs/48219975735) | ❌ như run 3 |
+| 5 | [`567d462`](https://github.com/Gaaus56/software-testing-2026-HW06/commit/567d462) `[CI][pass] Remove the demo failing case from Regression (BUG-01 tracked in #121)` | `REG_FAIL = []`, Regression về 30 TC; bug vẫn theo dõi ở #121 | [#48220202657](https://github.com/Gaaus56/software-testing-2026-HW06/actions/runs/48220202657) | ✅ 30 TC, 92/92 assertion |
 
 Danh sách run trên tab Actions (2 xanh, 1 đỏ):
 

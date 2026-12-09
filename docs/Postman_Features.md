@@ -1,6 +1,6 @@
 # Tính năng Postman đã dùng — HW06 (23120017)
 
-Collection: `postman/HW06_EShop_API.postman_collection.json` (195 request: 157 TC + 1 request data-driven + 6 Mock + 31 Regression), sinh bằng `scripts/build_collection.py` từ `testcases/*.md`. Workspace Postman: **HW06 EShop 23120017**. Ảnh: `evidence/postman/` (ảnh chụp trong Postman Desktop) và `evidence/` (Newman).
+Collection: `postman/HW06_EShop_API.postman_collection.json` (194 request: 157 TC + 1 request data-driven + 6 Mock + 30 Regression), sinh bằng `scripts/build_collection.py` từ `testcases/*.md`. Workspace Postman: **HW06 EShop 23120017**. Ảnh: `evidence/postman/` (ảnh chụp trong Postman Desktop) và `evidence/` (Newman).
 
 ## 1. Tổng hợp
 
