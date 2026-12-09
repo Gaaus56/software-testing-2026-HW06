@@ -1,0 +1,86 @@
+{
+  "meta": {
+    "api": "FR-02 Đăng nhập (ví dụ định dạng)",
+    "prefix": "X-FR02",
+    "student_id": "23120017",
+    "base_url": "http://localhost:3000",
+    "source": "api_specification.md 1.2; README FR-02, SEC-05",
+    "endpoints": [{ "method": "POST", "path": "/api/login" }],
+    "setup_endpoints": [{ "method": "POST", "path": "/api/register" }],
+    "roles": {
+      "fresh": {
+        "register": { "path": "/api/register", "body": { "name": "Apigen", "email": "apigen.{{ts}}@eshop.test", "password": "Valid@123" } },
+        "login": { "path": "/api/login", "body": { "email": "apigen.{{ts}}@eshop.test", "password": "Valid@123" }, "token_field": "token" }
+      }
+    },
+    "params": [
+      { "name": "email", "classes": ["V-email", "I-email-unregistered"] },
+      { "name": "password", "classes": ["V-password", "I-password-wrong"] }
+    ],
+    "transitions": [{ "id": "T-lock", "desc": "sai 3 lần liên tiếp → khóa" }],
+    "sec_applicable": ["SEC-05"],
+    "schemas": ["ERROR"],
+    "schema_defs": {
+      "ERROR": { "type": "object", "required": ["error"], "properties": { "error": { "type": "string" } } }
+    }
+  },
+  "tcs": [
+    {
+      "id": "X-FR02-D-01", "group": "Domain", "technique": "EP", "covers": ["V-email", "V-password"],
+      "title": "Đúng email + mật khẩu", "basis": "API spec 1.2: 200 trả token và user",
+      "steps": [{ "method": "POST", "path": "/api/login", "auth": "none", "body": { "email": "test@eshop.com", "password": "Test1234!" } }],
+      "expect": { "status": 200, "has": ["token", "user.id"], "types": { "token": "string" } },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR02-D-02", "group": "Domain", "technique": "EP", "covers": ["I-email-unregistered"],
+      "title": "Email chưa đăng ký", "basis": "FR-02: thông báo lỗi chung, không lộ nguyên nhân",
+      "steps": [{ "method": "POST", "path": "/api/login", "auth": "none", "body": { "email": "nobody.{{ts}}@eshop.test", "password": "Valid@123" } }],
+      "expect": { "status": 401, "not_has": ["token"], "schema": "ERROR" },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR02-S-01", "group": "State", "technique": "State transition", "covers": ["T-lock", "I-password-wrong"],
+      "title": "Sai 3 lần rồi đúng: vẫn bị khóa",
+      "basis": "SRS FR-02: sai từ 3 lần liên tiếp thì khóa 30 giây",
+      "steps": [
+        { "method": "POST", "path": "/api/login", "auth": "none", "body": { "email": "apigen.{{ts}}@eshop.test", "password": "Wrong@123" }, "expect_status": 401 },
+        { "method": "POST", "path": "/api/login", "auth": "none", "body": { "email": "apigen.{{ts}}@eshop.test", "password": "Wrong@123" }, "expect_status": 401 },
+        { "method": "POST", "path": "/api/login", "auth": "none", "body": { "email": "apigen.{{ts}}@eshop.test", "password": "Wrong@123" } },
+        { "method": "POST", "path": "/api/login", "auth": "none", "body": { "email": "apigen.{{ts}}@eshop.test", "password": "Valid@123" } }
+      ],
+      "needs": ["fresh"],
+      "expect": { "status": "4xx", "not_has": ["token"] },
+      "expect_text": "Đang khóa: mã 4xx, không có token (đặc tả không nêu mã cụ thể)",
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR02-SEC-01", "group": "Security", "technique": "SQL injection", "covers": ["SEC-05"],
+      "title": "SQLi luôn đúng ở email", "basis": "SEC-05: parameterized query",
+      "steps": [{ "method": "POST", "path": "/api/login", "auth": "none", "body": { "email": "' OR '1'='1", "password": "x" } }],
+      "expect": { "status": 401, "not_has": ["token"], "not_contains_text": ["SQLITE", "syntax"] },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR02-SC-01", "group": "Schema", "technique": "JSON Schema", "covers": ["ERROR"],
+      "title": "401 khớp ERROR", "basis": "Quy ước: lỗi trả {\"error\": string}",
+      "steps": [{ "method": "POST", "path": "/api/login", "auth": "none", "body": { "email": "test@eshop.com", "password": "Wrong@123" } }],
+      "expect": { "status": [400, 401], "schema": "ERROR" },
+      "label": "INCOMPLETE", "audit_reason": "Kỳ vọng hai nghĩa 400 / 401", "fix_id": "X-FR02-SC-01r"
+    },
+    {
+      "id": "X-FR02-SC-01r", "group": "Schema", "technique": "JSON Schema", "covers": ["ERROR"],
+      "title": "401 khớp ERROR (bản sửa)", "basis": "FR-02 + quy ước O1: sai thông tin → 401",
+      "steps": [{ "method": "POST", "path": "/api/login", "auth": "none", "body": { "email": "nobody2.{{ts}}@eshop.test", "password": "Wrong@123" } }],
+      "expect": { "status": 401, "schema": "ERROR" },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR02-E-01", "group": "Extend", "technique": "Mass assignment", "covers": [],
+      "title": "Gửi kèm role=admin không leo quyền", "basis": "SEC-03 / SEC-06: quyền không lấy từ client",
+      "steps": [{ "method": "POST", "path": "/api/login", "auth": "none", "body": { "email": "test@eshop.com", "password": "Test1234!", "role": "admin" } }],
+      "expect": { "status": 200, "equals": { "user.role": "user" } },
+      "why_missed": "Prompt chỉ liệt kê SQLi / brute force; model chỉ sinh theo trường có trong spec"
+    }
+  ]
+}
