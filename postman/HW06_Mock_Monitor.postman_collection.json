@@ -128,7 +128,7 @@
               "value": "application/json; charset=utf-8"
             }
           ],
-          "body": "{\n  \"message\": \"Login successful\",\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Miwicm9sZSI6InVzZXIiLCJpYXQiOjE3OTY3MDAwMDB9.c2lnbmF0dXJlLWV4YW1wbGU\",\n  \"user\": {\n    \"id\": 2,\n    \"name\": \"Test User\",\n    \"email\": \"test@eshop.com\",\n    \"role\": \"user\"\n  }\n}"
+          "body": "{\n  \"message\": \"Login successful\",\n  \"token\": \"mock-header.mock-payload.mock-signature\",\n  \"user\": {\n    \"id\": 2,\n    \"name\": \"Test User\",\n    \"email\": \"test@eshop.com\",\n    \"role\": \"user\"\n  }\n}"
         }
       ]
     },
