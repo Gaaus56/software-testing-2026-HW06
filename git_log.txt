@@ -1,0 +1,124 @@
+bc2626f 2026-12-08 20:43 Tran Thanh An
+    [setup] Init repo structure, Newman dependencies and prompt log exporter
+d6197ba 2026-12-08 20:58 Tran Thanh An
+    [spec] Add common API conventions, seed data and SEC applicability
+3fbe45c 2026-12-08 20:59 Tran Thanh An
+    [A-FR02][spec] Add login spec digest with lockout state machine and spec-vs-code gaps
+2d4a4ff 2026-12-08 21:00 Tran Thanh An
+    [B-FR09][spec] Add coupon spec digest with conditions C1-C5 and spec-vs-code gaps
+fe56502 2026-12-08 21:00 Tran Thanh An
+    [C-FR16][spec] Add import spec digest with rollback states and spec-vs-code gaps
+62cc694 2026-12-08 21:04 Tran Thanh An
+    [A-FR02][gen] Add AI-generated domain partition test cases for login
+a3bbafd 2026-12-08 21:05 Tran Thanh An
+    [A-FR02][gen] Add AI-generated lockout state transition test cases
+8e63c05 2026-12-08 21:09 Tran Thanh An
+    [A-FR02][gen] Add AI-generated security test cases for login
+0eceece 2026-12-08 21:11 Tran Thanh An
+    [A-FR02][gen] Add AI-generated response schema test cases for login
+da4c75b 2026-12-08 21:15 Tran Thanh An
+    [A-FR02][audit] Label and correct AI-generated login test cases
+4629536 2026-12-08 21:18 Tran Thanh An
+    [A-FR02][extend] Add login test cases the AI missed
+ffb7926 2026-12-08 21:30 Tran Thanh An
+    [B-FR09][gen] Add AI-generated domain partition test cases for coupons
+1d3495a 2026-12-08 21:30 Tran Thanh An
+    [B-FR09][gen] Add AI-generated coupon lifecycle state test cases
+2d71274 2026-12-08 21:31 Tran Thanh An
+    [B-FR09][gen] Add AI-generated security test cases for coupons
+6789c9d 2026-12-08 21:31 Tran Thanh An
+    [B-FR09][gen] Add AI-generated response schema test cases for coupons
+c180e2c 2026-12-08 21:35 Tran Thanh An
+    [B-FR09][audit] Label and correct AI-generated coupon test cases
+dff3639 2026-12-08 21:37 Tran Thanh An
+    [B-FR09][extend] Add coupon test cases the AI missed
+df96c06 2026-12-08 21:38 Tran Thanh An
+    [C-FR16][gen] Add AI-generated domain partition test cases for product import
+4608402 2026-12-08 21:38 Tran Thanh An
+    [C-FR16][gen] Add AI-generated import rollback state test cases
+f8d6954 2026-12-08 21:38 Tran Thanh An
+    [C-FR16][gen] Add AI-generated security test cases for product import
+3d8b16d 2026-12-08 21:39 Tran Thanh An
+    [C-FR16][gen] Add AI-generated response schema test cases for product import
+cafd523 2026-12-08 21:41 Tran Thanh An
+    [C-FR16][audit] Label and correct AI-generated product import test cases
+377f0d0 2026-12-08 21:42 Tran Thanh An
+    [C-FR16][extend] Add product import test cases the AI missed
+ee65012 2026-12-08 21:49 Tran Thanh An
+    [setup] Add Postman collection for 3 APIs, local environment and generator
+bd72a78 2026-12-08 21:56 Tran Thanh An
+    [setup] Sửa script sau chạy thử: gửi user_id của tài khoản riêng (FR-09), helper chịu được body không phải JSON
+7ba13b9 2026-12-08 22:35 Tran Thanh An
+    [setup] Ảnh Postman Console: header X-Student-Id 23120017
+c12e805 2026-12-08 22:38 Tran Thanh An
+    [setup] Cập nhật ảnh Postman Console: thêm dòng log X-Student-Id
+f6b91ab 2026-12-08 22:53 Tran Thanh An
+    [A-FR02][run] Add login requests and Newman run report
+3c81fac 2026-12-08 22:53 Tran Thanh An
+    [B-FR09][run] Add coupon requests and Newman run report
+af3d795 2026-12-08 22:53 Tran Thanh An
+    [C-FR16][run] Add import requests and Newman run report (JSON nén gzip, 86 MB → 1,2 MB)
+4dd7bdf 2026-12-08 23:02 Tran Thanh An
+    [setup] Data file FR-02 (9 dòng) và folder DD-FR02 cho Collection Runner
+9d355eb 2026-12-08 23:28 Tran Thanh An
+    [A-FR02][run] Data-driven: Newman -d với fr02_login_data.csv (9 iteration)
+2ef6238 2026-12-08 23:36 Tran Thanh An
+    [report] Bug report HW06: 17 bug (5 mới, 12 đã có issue) từ Newman
+3f051a6 2026-12-09 08:44 Tran Thanh An
+    [A-FR02][bugs] Report bugs found by API tests (#133, #134; bình luận #90, #91, #121)
+d76f3ac 2026-12-09 08:44 Tran Thanh An
+    [B-FR09][bugs] Report bugs found by API tests (#135; bình luận #96–#99)
+398fcf9 2026-12-09 08:44 Tran Thanh An
+    [C-FR16][bugs] Report bugs found by API tests (#136, #137; bình luận #102, #103, #107–#109)
+fad8a57 2026-12-09 08:48 Tran Thanh An
+    [setup] Folder Mock (6 request có Example theo đặc tả), collection riêng cho Monitor, environment mock
+738835c 2026-12-09 08:55 Tran Thanh An
+    [setup] Dùng UUID hợp lệ cho _postman_id collection/environment (sửa Import Failed)
+b582f7d 2026-12-09 09:08 Tran Thanh An
+    [setup] Token mẫu trong Example M-01 không dùng dạng eyJ… (Postman chặn import do Secret Scanner)
+bb99f61 2026-12-09 09:20 Tran Thanh An
+    [setup] Token sai SEC-02/SEC-08 lấy từ biến badToken (Postman chặn import header Bearer cứng)
+53e9377 2026-12-09 09:47 Tran Thanh An
+    [setup] Mock: kiểm mockUrl ở mọi scope (pm.variables), không chỉ environment
+0a6f56c 2026-12-09 10:06 Tran Thanh An
+    [report] Add list of Postman features used
+135afc3 2026-12-09 10:10 Tran Thanh An
+    [CI][pipeline] Run Newman regression subset on every push
+4477534 2026-12-09 10:12 Tran Thanh An
+    [CI][pass] Run the regression subset with all tests passing
+bb3e59b 2026-12-09 10:12 Tran Thanh An
+    [CI][fail] Add a test case that fails on login response leaking user.password (A-FR02-D-01, #121)
+3af2aef 2026-12-09 10:19 Tran Thanh An
+    [CI][report] Add CI/CD report with run links
+567d462 2026-12-09 10:20 Tran Thanh An
+    [CI][pass] Remove the demo failing case from Regression (BUG-01 tracked in #121)
+2035abb 2026-12-09 10:21 Tran Thanh An
+    [CI][report] Add final green run to CI/CD report
+91a21ad 2026-12-09 10:26 Tran Thanh An
+    [report] Add Excel test cases and test summary
+5cba61d 2026-12-09 10:33 Tran Thanh An
+    [skill] Add api-test-generator Agent Skill (spec digest, 4-pass generation, checker, audit gates, Postman export)
+655cc6f 2026-12-09 10:38 Tran Thanh An
+    [spec][gen] Convert the 3 API endpoint groups to OpenAPI
+b64359c 2026-12-09 10:41 Tran Thanh An
+    [spec][audit] Audit OpenAPI against SRS and Spec_Digest
+902f79b 2026-12-09 11:22 Tran Thanh An
+    [skill] Add AI test generator diagram and pseudocode
+1ccafa5 2026-12-09 11:24 Tran Thanh An
+    [report] Add main API testing report
+0f990c0 2026-12-09 11:26 Tran Thanh An
+    [report] Add AI critique and AI audit report
+1f11c0c 2026-12-09 11:26 Tran Thanh An
+    [forms] Fill AI-03 and AI-04
+3856b50 2026-12-09 11:27 Tran Thanh An
+    [report] Add self-assessment, deliverables table and PDF export script
+c4ad233 2026-12-09 12:01 Tran Thanh An
+    [skill] Demo api-test-generator on FR-07 cart
+f0c64e6 2026-12-09 12:01 Tran Thanh An
+    [report] Add skill demo video link and demo results, self-assess 100
+3064ac8 2026-12-09 12:01 Tran Thanh An
+    [forms] Sign AI-03, AI-04 and AI audit report
+608dbc9 2026-12-09 12:02 Tran Thanh An
+    [report] Embed local images when exporting PDF
+1c8ded2 2026-12-09 12:02 Tran Thanh An
+    [report] Export PDF documents
