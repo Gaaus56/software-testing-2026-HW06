@@ -31,7 +31,18 @@
 
 ## Test summary
 
-_Điền sau khi chạy: số API, test case AI sinh / tự thêm / đã chạy / pass / fail, số bug._
+Nguồn: [`testcases/HW06_TestCases.xlsx`](testcases/HW06_TestCases.xlsx) sheet **Test Summary** (sinh bằng `scripts/build_excel.py` từ `testcases/*.md` và `reports/newman_*.json` của lần chạy chính thức).
+
+| API | TC AI sinh | VALID / INCOMPLETE / INVALID | TC sau audit | TC tự thêm | Đã chạy | Pass | Fail | Bug |
+|---|---|---|---|---|---|---|---|---|
+| A-FR02 Login | 63 | 27 / 18 / 18 | 49 | 8 | 57 | 41 | 16 | 5 |
+| B-FR09 Coupon | 51 | 42 / 2 / 7 | 44 | 6 | 50 | 27 | 23 | 6 |
+| C-FR16 Import | 48 | 40 / 3 / 5 | 44 | 6 | 50 | 25 | 25 | 7 |
+| **Tổng (3 API)** | **162** | **109 / 23 / 30** | **137** | **20** | **157** | **93** | **64** | **17** |
+
+- Data-driven `A-FR02-DD` (9 dòng CSV, Newman `-d`): 9 iteration, 7 Pass, 2 Fail (BUG-01).
+- Mọi TC Fail đều ánh xạ vào bug thật của SUT ([docs/Bug_Report.md](docs/Bug_Report.md)); BUG-17 chung cho FR-09 và FR-16 nên tổng theo API (18) lớn hơn số bug (17). Issue mới #133–#137, bình luận HW06 ở 12 issue cũ.
+- CI ([docs/CI_CD_Report.md](docs/CI_CD_Report.md)): folder Regression 30 TC chạy trên mỗi lần push.
 
 ## Tự đánh giá
 
