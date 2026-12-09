@@ -14,6 +14,9 @@
           "// Đề §6.4, §11: mọi request mang header X-Student-Id",
           "var sid = pm.environment.get('studentId') || pm.collectionVariables.get('studentId');",
           "pm.request.headers.upsert({ key: 'X-Student-Id', value: sid });",
+          "// Token sai cho SEC-02/SEC-08 (3 đoạn nối bằng dấu chấm), ghép trong script: Postman chặn import",
+          "// collection có header Authorization chứa token cứng (Secret Scanner)",
+          "pm.variables.set('badToken', ['abc', 'def', 'ghi'].join('.'));",
           "console.log('X-Student-Id: ' + sid + '  →  ' + pm.request.method + ' ' + pm.request.url.toString());"
         ]
       }
@@ -4841,7 +4844,7 @@
                   },
                   {
                     "key": "Authorization",
-                    "value": "Bearer abc.def.ghi"
+                    "value": "Bearer {{badToken}}"
                   }
                 ],
                 "url": {
@@ -5185,7 +5188,7 @@
                   },
                   {
                     "key": "Authorization",
-                    "value": "Bearer abc.def.ghi"
+                    "value": "Bearer {{badToken}}"
                   }
                 ],
                 "url": {
@@ -8018,7 +8021,7 @@
                   },
                   {
                     "key": "Authorization",
-                    "value": "Bearer abc.def.ghi"
+                    "value": "Bearer {{badToken}}"
                   }
                 ],
                 "url": {

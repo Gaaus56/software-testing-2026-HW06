@@ -127,6 +127,9 @@ var T = {
 COLL_PRE = r"""// Đề §6.4, §11: mọi request mang header X-Student-Id
 var sid = pm.environment.get('studentId') || pm.collectionVariables.get('studentId');
 pm.request.headers.upsert({ key: 'X-Student-Id', value: sid });
+// Token sai cho SEC-02/SEC-08 (3 đoạn nối bằng dấu chấm), ghép trong script: Postman chặn import
+// collection có header Authorization chứa token cứng (Secret Scanner)
+pm.variables.set('badToken', ['abc', 'def', 'ghi'].join('.'));
 console.log('X-Student-Id: ' + sid + '  →  ' + pm.request.method + ' ' + pm.request.url.toString());
 """
 
@@ -379,7 +382,7 @@ def fr09():
     ]
     SEC = [
         tc("B-FR09-SEC-01", "apply không token (C4)", APPLY, J({"code": "SAVE10", "total_amount": 500000, "user_id": 2}), tests="T.auth401();"),
-        tc("B-FR09-SEC-02", "apply token sai", APPLY, J({"code": "SAVE10", "total_amount": 500000, "user_id": 2}), auth="raw:Bearer abc.def.ghi", tests="T.auth401();"),
+        tc("B-FR09-SEC-02", "apply token sai", APPLY, J({"code": "SAVE10", "total_amount": 500000, "user_id": 2}), auth="raw:Bearer {{badToken}}", tests="T.auth401();"),
         tc("B-FR09-SEC-03", "IDOR: đổi user_id sang người chưa dùng để vượt C5", APPLY, '{"code":"SAVE10","total_amount":500000,"user_id":{{uidB}}}', auth="tok",
            pre=OWN + "pm.variables.set('emB', 'fr09b.' + TS + '@eshop.test');",
            steps=OWN_STEPS + [f"S.apply('tok','SAVE10',500000,'A apply',{save_cid})", f"S.usage('tok',{cid},'A usage')", "S.reg('emB')", "S.login('emB', null, 'tokB', 'uidB')"],
@@ -391,7 +394,7 @@ def fr09():
         ap("B-FR09-SEC-05", "SQLi luôn đúng ở code", J({"code": "' OR '1'='1", "total_amount": 500000, "user_id": 2}), "T.reject();"),
         ap("B-FR09-SEC-06", "SQLi comment ở code", J({"code": "SAVE10' --", "total_amount": 500000, "user_id": 2}), "T.reject();"),
         tc("B-FR09-SEC-07", "coupon-usage không token", USAGE, J({"coupon_id": 1}), tests="T.auth401();"),
-        tc("B-FR09-SEC-08", "coupon-usage token sai", USAGE, J({"coupon_id": 1}), auth="raw:Bearer abc.def.ghi", tests="T.auth401();"),
+        tc("B-FR09-SEC-08", "coupon-usage token sai", USAGE, J({"coupon_id": 1}), auth="raw:Bearer {{badToken}}", tests="T.auth401();"),
         tc("B-FR09-SEC-09r", "coupon-usage mã không tồn tại", USAGE, J({"coupon_id": 9999}), auth="tok", pre=OWN, steps=OWN_STEPS, tests="T.is4xx();"),
         tc("B-FR09-SEC-11", "coupon-usage vượt lượt", USAGE, '{"coupon_id":{{cid}}}', auth="tok", pre=OWN,
            steps=OWN_STEPS + [f"S.apply('tok','SAVE10',500000,'apply1',{save_cid})", f"S.usage('tok',{cid},'usage1')"],
@@ -492,7 +495,7 @@ def fr16():
               " var parts = pm.collectionVariables.get('userToken').split('.'); parts[1] = b64u(JSON.stringify(p)); pm.variables.set('tampered', parts.join('.'));")
     SEC = [
         imp("C-FR16-SEC-01", "Không token (SEC-02)", "{products:[" + row(N("SEC01")) + "]}", "T.status(401); T.db(0, 'DB không đổi');", auth=None),
-        imp("C-FR16-SEC-02", "Token sai", "{products:[" + row(N("SEC02")) + "]}", "T.status(401); T.db(0, 'DB không đổi');", auth="raw:Bearer abc.def.ghi"),
+        imp("C-FR16-SEC-02", "Token sai", "{products:[" + row(N("SEC02")) + "]}", "T.status(401); T.db(0, 'DB không đổi');", auth="raw:Bearer {{badToken}}"),
         imp("C-FR16-SEC-03", "Token user thường (SEC-03)", "{products:[" + row(N("SEC03")) + "]}", "T.status(403); T.db(0, 'DB không đổi');", auth="userToken", steps=["S.userToken"]),
         imp("C-FR16-SEC-04", "Token sửa payload role=admin", "{products:[" + row(N("SEC04")) + "]}", "T.status(401); T.db(0, 'DB không đổi');", auth="tampered",
             steps=["S.userToken"], after=tamper),
