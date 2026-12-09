@@ -652,6 +652,8 @@ REGRESSION = {
                "A-FR02-SEC-05", "A-FR02-SEC-09", "A-FR02-SC-06", "A-FR02-E-01"],
     "B-FR09": ["B-FR09-D-02", "B-FR09-D-04", "B-FR09-D-09", "B-FR09-D-20", "B-FR09-S-03", "B-FR09-S-07",
                "B-FR09-SEC-05", "B-FR09-SEC-07", "B-FR09-SC-02", "B-FR09-SC-03"],
+    "C-FR16": ["C-FR16-D-01", "C-FR16-D-03", "C-FR16-D-07", "C-FR16-D-12", "C-FR16-S-01", "C-FR16-S-07",
+               "C-FR16-SEC-01", "C-FR16-SEC-05", "C-FR16-SC-01r", "C-FR16-SC-04"],
 }
 REG_FAIL = []
 
