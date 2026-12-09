@@ -1,0 +1,699 @@
+{
+  "info": {
+    "_postman_id": "8a3f6c1e-hw06-mock-23120017",
+    "name": "HW06 Mock Monitor — 23120017",
+    "description": "Bản tách riêng folder Mock của HW06 EShop API để chạy Postman Monitor (monitor chạy trên cloud, luôn chạy cả collection, không gọi được localhost). Sinh bởi scripts/build_collection.py.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Đề §6.4, §11: mọi request mang header X-Student-Id",
+          "var sid = pm.environment.get('studentId') || pm.collectionVariables.get('studentId');",
+          "pm.request.headers.upsert({ key: 'X-Student-Id', value: sid });",
+          "console.log('X-Student-Id: ' + sid + '  →  ' + pm.request.method + ' ' + pm.request.url.toString());"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "studentId",
+      "value": "23120017"
+    }
+  ],
+  "item": [
+    {
+      "name": "M-01 Login thành công (FR-02, SEC-01)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-mock-response-name",
+            "value": "200 Login OK"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"test@eshop.com\",\n  \"password\": \"Test1234!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{mockUrl}}/api/login",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "api",
+            "login"
+          ]
+        },
+        "description": "Gọi Postman mock server. Header `x-mock-response-name` chọn Example \"200 Login OK\". Example viết theo đặc tả (hợp đồng API), không phải response thật của SUT."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get('mockUrl')) {",
+              "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock), bỏ qua request');",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+              "var j = pm.response.json();",
+              "pm.test('Có JWT 3 phần', function () { pm.expect(j.token).to.match(/^[\\w-]+\\.[\\w-]+\\.[\\w-]+$/); });",
+              "pm.test('user không có password (SEC-01)', function () { pm.expect(j.user).to.not.have.property('password'); });"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "200 Login OK",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@eshop.com\",\n  \"password\": \"Test1234!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{mockUrl}}/api/login",
+              "host": [
+                "{{mockUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "description": "Gọi Postman mock server. Header `x-mock-response-name` chọn Example \"200 Login OK\". Example viết theo đặc tả (hợp đồng API), không phải response thật của SUT."
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"message\": \"Login successful\",\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Miwicm9sZSI6InVzZXIiLCJpYXQiOjE3OTY3MDAwMDB9.c2lnbmF0dXJlLWV4YW1wbGU\",\n  \"user\": {\n    \"id\": 2,\n    \"name\": \"Test User\",\n    \"email\": \"test@eshop.com\",\n    \"role\": \"user\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "M-02 Login sai: thông báo chung (FR-02)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-mock-response-name",
+            "value": "401 Invalid credentials"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"test@eshop.com\",\n  \"password\": \"Wrong@123\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{mockUrl}}/api/login",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "api",
+            "login"
+          ]
+        },
+        "description": "Gọi Postman mock server. Header `x-mock-response-name` chọn Example \"401 Invalid credentials\". Example viết theo đặc tả (hợp đồng API), không phải response thật của SUT."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get('mockUrl')) {",
+              "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock), bỏ qua request');",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 401', function () { pm.response.to.have.status(401); });",
+              "var j = pm.response.json();",
+              "pm.test('Không có token', function () { pm.expect(j).to.not.have.property('token'); });",
+              "pm.test('Có error', function () { pm.expect(j.error).to.be.a('string').and.not.empty; });"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "401 Invalid credentials",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@eshop.com\",\n  \"password\": \"Wrong@123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{mockUrl}}/api/login",
+              "host": [
+                "{{mockUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "description": "Gọi Postman mock server. Header `x-mock-response-name` chọn Example \"401 Invalid credentials\". Example viết theo đặc tả (hợp đồng API), không phải response thật của SUT."
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"error\": \"Invalid email or password\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "M-03 Apply SAVE10 500.000 (FR-09: total × value / 100)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-mock-response-name",
+            "value": "200 SAVE10 10 percent"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{mockToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"SAVE10\",\n  \"total_amount\": 500000,\n  \"user_id\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{mockUrl}}/api/apply-coupon",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "api",
+            "apply-coupon"
+          ]
+        },
+        "description": "Gọi Postman mock server. Header `x-mock-response-name` chọn Example \"200 SAVE10 10 percent\". Example viết theo đặc tả (hợp đồng API), không phải response thật của SUT."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get('mockUrl')) {",
+              "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock), bỏ qua request');",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+              "var j = pm.response.json();",
+              "pm.test('discount = 500000 × 10 / 100 = 50000', function () { pm.expect(j.discount_amount).to.eql(50000); });",
+              "pm.test('final = total − discount', function () { pm.expect(j.final_amount).to.eql(500000 - j.discount_amount); });"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "200 SAVE10 10 percent",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mockToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"SAVE10\",\n  \"total_amount\": 500000,\n  \"user_id\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{mockUrl}}/api/apply-coupon",
+              "host": [
+                "{{mockUrl}}"
+              ],
+              "path": [
+                "api",
+                "apply-coupon"
+              ]
+            },
+            "description": "Gọi Postman mock server. Header `x-mock-response-name` chọn Example \"200 SAVE10 10 percent\". Example viết theo đặc tả (hợp đồng API), không phải response thật của SUT."
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"success\": true,\n  \"coupon_id\": 1,\n  \"discount_amount\": 50000,\n  \"final_amount\": 450000,\n  \"message\": \"Áp dụng thành công! Giảm 10%\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "M-04 Apply dưới ngưỡng: từ chối (FR-09 C3)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-mock-response-name",
+            "value": "400 Below minimum"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{mockToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"SAVE10\",\n  \"total_amount\": 299999,\n  \"user_id\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{mockUrl}}/api/apply-coupon",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "api",
+            "apply-coupon"
+          ]
+        },
+        "description": "Gọi Postman mock server. Header `x-mock-response-name` chọn Example \"400 Below minimum\". Example viết theo đặc tả (hợp đồng API), không phải response thật của SUT."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get('mockUrl')) {",
+              "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock), bỏ qua request');",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 4xx', function () { pm.expect(pm.response.code).to.be.within(400, 499); });",
+              "var j = pm.response.json();",
+              "pm.test('Không có discount_amount', function () { pm.expect(j).to.not.have.property('discount_amount'); });"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "400 Below minimum",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mockToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"SAVE10\",\n  \"total_amount\": 299999,\n  \"user_id\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{mockUrl}}/api/apply-coupon",
+              "host": [
+                "{{mockUrl}}"
+              ],
+              "path": [
+                "api",
+                "apply-coupon"
+              ]
+            },
+            "description": "Gọi Postman mock server. Header `x-mock-response-name` chọn Example \"400 Below minimum\". Example viết theo đặc tả (hợp đồng API), không phải response thật của SUT."
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"error\": \"Đơn hàng chưa đủ giá trị tối thiểu 300,000 ₫ để áp dụng mã này\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "M-05 Import 2 dòng hợp lệ (FR-16)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-mock-response-name",
+            "value": "200 Import 2 of 2"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{mockToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"products\": [\n    {\n      \"name\": \"Mock A\",\n      \"price\": 10000,\n      \"category_id\": 1\n    },\n    {\n      \"name\": \"Mock B\",\n      \"price\": 20000,\n      \"category_id\": 2\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{mockUrl}}/api/admin/import-products",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "api",
+            "admin",
+            "import-products"
+          ]
+        },
+        "description": "Gọi Postman mock server. Header `x-mock-response-name` chọn Example \"200 Import 2 of 2\". Example viết theo đặc tả (hợp đồng API), không phải response thật của SUT."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get('mockUrl')) {",
+              "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock), bỏ qua request');",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200', function () { pm.response.to.have.status(200); });",
+              "var j = pm.response.json();",
+              "pm.test('inserted = 2, errors rỗng', function () { pm.expect(j.inserted).to.eql(2); pm.expect(j.errors).to.eql([]); });"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "200 Import 2 of 2",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mockToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"products\": [\n    {\n      \"name\": \"Mock A\",\n      \"price\": 10000,\n      \"category_id\": 1\n    },\n    {\n      \"name\": \"Mock B\",\n      \"price\": 20000,\n      \"category_id\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{mockUrl}}/api/admin/import-products",
+              "host": [
+                "{{mockUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "import-products"
+              ]
+            },
+            "description": "Gọi Postman mock server. Header `x-mock-response-name` chọn Example \"200 Import 2 of 2\". Example viết theo đặc tả (hợp đồng API), không phải response thật của SUT."
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"message\": \"Import hoàn tất: 2/2 sản phẩm được thêm\",\n  \"inserted\": 2,\n  \"errors\": []\n}"
+        }
+      ]
+    },
+    {
+      "name": "M-06 Import có dòng lỗi: rollback (FR-16)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "x-mock-response-name",
+            "value": "400 Rollback with reasons"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{mockToken}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"products\": [\n    {\n      \"name\": \"Mock A\",\n      \"price\": 10000,\n      \"category_id\": 1\n    },\n    {\n      \"name\": \"\",\n      \"price\": 0,\n      \"category_id\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{mockUrl}}/api/admin/import-products",
+          "host": [
+            "{{mockUrl}}"
+          ],
+          "path": [
+            "api",
+            "admin",
+            "import-products"
+          ]
+        },
+        "description": "Gọi Postman mock server. Header `x-mock-response-name` chọn Example \"400 Rollback with reasons\". Example viết theo đặc tả (hợp đồng API), không phải response thật của SUT."
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.environment.get('mockUrl')) {",
+              "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock), bỏ qua request');",
+              "  pm.execution.skipRequest();",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var j = pm.response.json();",
+              "pm.test('inserted = 0 (rollback)', function () { pm.expect(j.inserted).to.eql(0); });",
+              "pm.test('errors nêu lý do', function () { pm.expect(j.errors).to.be.an('array').with.length.of.at.least(1); });"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "400 Rollback with reasons",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{mockToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"products\": [\n    {\n      \"name\": \"Mock A\",\n      \"price\": 10000,\n      \"category_id\": 1\n    },\n    {\n      \"name\": \"\",\n      \"price\": 0,\n      \"category_id\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{mockUrl}}/api/admin/import-products",
+              "host": [
+                "{{mockUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "import-products"
+              ]
+            },
+            "description": "Gọi Postman mock server. Header `x-mock-response-name` chọn Example \"400 Rollback with reasons\". Example viết theo đặc tả (hợp đồng API), không phải response thật của SUT."
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ],
+          "body": "{\n  \"error\": \"Import thất bại, đã rollback\",\n  \"inserted\": 0,\n  \"errors\": [\n    \"Dòng 2: name rỗng; price phải là số dương\"\n  ]\n}"
+        }
+      ]
+    }
+  ]
+}

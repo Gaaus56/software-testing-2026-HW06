@@ -559,9 +559,87 @@ def dd_fr02():
     return folder("DD-FR02 Login (data file)", [r], "Collection Runner với data file cho FR-02. Oracle như A-FR02 (O1, SEC-01).")
 
 
+# ==============================================================================================
+# Mock: request gọi Postman mock server ({{mockUrl}}), mỗi request có 1 Example theo ĐẶC TẢ (hợp đồng API).
+# Monitor chạy trên cloud nên không gọi được localhost: monitor chạy collection riêng HW06_Mock_Monitor vào mock.
+# ==============================================================================================
+JWT_EX = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Miwicm9sZSI6InVzZXIiLCJpYXQiOjE3OTY3MDAwMDB9.c2lnbmF0dXJlLWV4YW1wbGU"
+MOCK_PRE = ("if (!pm.environment.get('mockUrl')) {\n"
+            "  console.log('Mock: chưa có biến mockUrl (environment HW06 mock), bỏ qua request');\n"
+            "  pm.execution.skipRequest();\n"
+            "}")
+MOCK_CASES = [  # tên example chỉ dùng ASCII: nó đi trong header x-mock-response-name
+    # id, tiêu đề, path, body gửi, tên example, status, body example (theo đặc tả), test JS
+    ("M-01", "Login thành công (FR-02, SEC-01)", "/api/login", {"email": "test@eshop.com", "password": "Test1234!"},
+     "200 Login OK", 200,
+     {"message": "Login successful", "token": JWT_EX, "user": {"id": 2, "name": "Test User", "email": "test@eshop.com", "role": "user"}},
+     "pm.test('Status 200', function () { pm.response.to.have.status(200); });\n"
+     "var j = pm.response.json();\n"
+     "pm.test('Có JWT 3 phần', function () { pm.expect(j.token).to.match(/^[\\w-]+\\.[\\w-]+\\.[\\w-]+$/); });\n"
+     "pm.test('user không có password (SEC-01)', function () { pm.expect(j.user).to.not.have.property('password'); });"),
+    ("M-02", "Login sai: thông báo chung (FR-02)", "/api/login", {"email": "test@eshop.com", "password": "Wrong@123"},
+     "401 Invalid credentials", 401, {"error": "Invalid email or password"},
+     "pm.test('Status 401', function () { pm.response.to.have.status(401); });\n"
+     "var j = pm.response.json();\n"
+     "pm.test('Không có token', function () { pm.expect(j).to.not.have.property('token'); });\n"
+     "pm.test('Có error', function () { pm.expect(j.error).to.be.a('string').and.not.empty; });"),
+    ("M-03", "Apply SAVE10 500.000 (FR-09: total × value / 100)", "/api/apply-coupon", {"code": "SAVE10", "total_amount": 500000, "user_id": 2},
+     "200 SAVE10 10 percent", 200,
+     {"success": True, "coupon_id": 1, "discount_amount": 50000, "final_amount": 450000, "message": "Áp dụng thành công! Giảm 10%"},
+     "pm.test('Status 200', function () { pm.response.to.have.status(200); });\n"
+     "var j = pm.response.json();\n"
+     "pm.test('discount = 500000 × 10 / 100 = 50000', function () { pm.expect(j.discount_amount).to.eql(50000); });\n"
+     "pm.test('final = total − discount', function () { pm.expect(j.final_amount).to.eql(500000 - j.discount_amount); });"),
+    ("M-04", "Apply dưới ngưỡng: từ chối (FR-09 C3)", "/api/apply-coupon", {"code": "SAVE10", "total_amount": 299999, "user_id": 2},
+     "400 Below minimum", 400, {"error": "Đơn hàng chưa đủ giá trị tối thiểu 300,000 ₫ để áp dụng mã này"},
+     "pm.test('Status 4xx', function () { pm.expect(pm.response.code).to.be.within(400, 499); });\n"
+     "var j = pm.response.json();\n"
+     "pm.test('Không có discount_amount', function () { pm.expect(j).to.not.have.property('discount_amount'); });"),
+    ("M-05", "Import 2 dòng hợp lệ (FR-16)", "/api/admin/import-products",
+     {"products": [{"name": "Mock A", "price": 10000, "category_id": 1}, {"name": "Mock B", "price": 20000, "category_id": 2}]},
+     "200 Import 2 of 2", 200, {"message": "Import hoàn tất: 2/2 sản phẩm được thêm", "inserted": 2, "errors": []},
+     "pm.test('Status 200', function () { pm.response.to.have.status(200); });\n"
+     "var j = pm.response.json();\n"
+     "pm.test('inserted = 2, errors rỗng', function () { pm.expect(j.inserted).to.eql(2); pm.expect(j.errors).to.eql([]); });"),
+    ("M-06", "Import có dòng lỗi: rollback (FR-16)", "/api/admin/import-products",
+     {"products": [{"name": "Mock A", "price": 10000, "category_id": 1}, {"name": "", "price": 0, "category_id": 1}]},
+     "400 Rollback with reasons", 400, {"error": "Import thất bại, đã rollback", "inserted": 0, "errors": ["Dòng 2: name rỗng; price phải là số dương"]},
+     "var j = pm.response.json();\n"
+     "pm.test('inserted = 0 (rollback)', function () { pm.expect(j.inserted).to.eql(0); });\n"
+     "pm.test('errors nêu lý do', function () { pm.expect(j.errors).to.be.an('array').with.length.of.at.least(1); });"),
+]
+
+
+def mock_items():
+    items = []
+    for id_, title, path, body, ex_name, code, ex_body, tests in MOCK_CASES:
+        segs = path.strip("/").split("/")
+        hdr = [{"key": "Content-Type", "value": "application/json"}, {"key": "x-mock-response-name", "value": ex_name}]
+        if "admin" in path or "coupon" in path:
+            hdr.append({"key": "Authorization", "value": "Bearer {{mockToken}}"})
+        req = {"method": "POST", "header": hdr, "body": {"mode": "raw", "raw": json.dumps(body, ensure_ascii=False, indent=2), "options": {"raw": {"language": "json"}}},
+               "url": {"raw": "{{mockUrl}}" + path, "host": ["{{mockUrl}}"], "path": segs},
+               "description": f"Gọi Postman mock server. Header `x-mock-response-name` chọn Example \"{ex_name}\". Example viết theo đặc tả (hợp đồng API), không phải response thật của SUT."}
+        ex_req = json.loads(json.dumps(req))
+        ex_req["header"] = [h for h in ex_req["header"] if h["key"] != "x-mock-response-name"]
+        status = {200: "OK", 400: "Bad Request", 401: "Unauthorized"}[code]
+        items.append({"name": f"{id_} {title}", "request": req,
+                      "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": MOCK_PRE.splitlines()}},
+                                {"listen": "test", "script": {"type": "text/javascript", "exec": tests.splitlines()}}],
+                      "response": [{"name": ex_name, "originalRequest": ex_req, "status": status, "code": code, "_postman_previewlanguage": "json",
+                                    "header": [{"key": "Content-Type", "value": "application/json; charset=utf-8"}],
+                                    "body": json.dumps(ex_body, ensure_ascii=False, indent=2)}]})
+    return items
+
+
+def mock_folder():
+    return folder("Mock", mock_items(), "6 request gọi Postman mock server (biến {{mockUrl}} trong environment HW06 mock). "
+                  "Mỗi request có 1 Example theo đặc tả FR-02, FR-09, FR-16. Không có mockUrl thì tự bỏ qua (Newman local, CI).")
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    items = [fr02(), fr09(), fr16(), dd_fr02()]
+    items = [fr02(), fr09(), fr16(), dd_fr02(), mock_folder()]
     variables = [{"key": "studentId", "value": "23120017"}, {"key": "adminToken", "value": ""}, {"key": "userToken", "value": ""},
                  {"key": "libPre", "value": LIB_PRE.strip()}, {"key": "libTest", "value": LIB_TEST.strip()}]
     variables += [{"key": "schema_" + k, "value": json.dumps(v, ensure_ascii=False)} for k, v in SCHEMAS.items()]
@@ -580,6 +658,21 @@ def main():
            "values": [{"key": "baseUrl", "value": "http://localhost:3000", "type": "default", "enabled": True},
                       {"key": "studentId", "value": "23120017", "type": "default", "enabled": True}]}
     (OUT / "local.postman_environment.json").write_text(json.dumps(env, ensure_ascii=False, indent=2), encoding="utf-8")
+    mock_coll = {
+        "info": {"_postman_id": "8a3f6c1e-hw06-mock-23120017", "name": "HW06 Mock Monitor — 23120017",
+                 "description": "Bản tách riêng folder Mock của HW06 EShop API để chạy Postman Monitor (monitor chạy trên cloud, luôn chạy cả collection, "
+                                "không gọi được localhost). Sinh bởi scripts/build_collection.py.",
+                 "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+        "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": COLL_PRE.strip().splitlines()}}],
+        "variable": [{"key": "studentId", "value": "23120017"}],
+        "item": mock_items(),
+    }
+    (OUT / "HW06_Mock_Monitor.postman_collection.json").write_text(json.dumps(mock_coll, ensure_ascii=False, indent=2), encoding="utf-8")
+    menv = {"id": "b1c2d3e4-hw06-mock", "name": "HW06 mock (23120017)", "_postman_variable_scope": "environment",
+            "values": [{"key": "mockUrl", "value": "https://DIEN-URL-MOCK.mock.pstmn.io", "type": "default", "enabled": True},
+                       {"key": "mockToken", "value": "mock-token", "type": "default", "enabled": True},
+                       {"key": "studentId", "value": "23120017", "type": "default", "enabled": True}]}
+    (OUT / "mock.postman_environment.json").write_text(json.dumps(menv, ensure_ascii=False, indent=2), encoding="utf-8")
     def count(it):
         return sum(count(x["item"]) if "item" in x else 1 for x in it)
     for f in items:
