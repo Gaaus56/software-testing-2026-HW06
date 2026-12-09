@@ -644,7 +644,7 @@ def main():
                  {"key": "libPre", "value": LIB_PRE.strip()}, {"key": "libTest", "value": LIB_TEST.strip()}]
     variables += [{"key": "schema_" + k, "value": json.dumps(v, ensure_ascii=False)} for k, v in SCHEMAS.items()]
     coll = {
-        "info": {"_postman_id": "8a3f6c1e-hw06-23120017", "name": "HW06 EShop API — 23120017",
+        "info": {"_postman_id": "b8345ace-d6e5-5a3a-8d6a-2a95a1dae9a1", "name": "HW06 EShop API — 23120017",
                  "description": "HW06 API Testing (Trần Thanh An, 23120017). 3 API: A-FR02 Login, B-FR09 Coupon, C-FR16 Import. "
                                 "Sinh bởi scripts/build_collection.py từ testcases/*.md. Mọi request có header X-Student-Id (pre-request cấp collection).",
                  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
@@ -654,12 +654,12 @@ def main():
     }
     OUT.mkdir(exist_ok=True)
     (OUT / "HW06_EShop_API.postman_collection.json").write_text(json.dumps(coll, ensure_ascii=False, indent=2), encoding="utf-8")
-    env = {"id": "b1c2d3e4-hw06-local", "name": "HW06 local (23120017)", "_postman_variable_scope": "environment",
+    env = {"id": "949bc0b0-6710-5e96-abe3-5ea58a681ba2", "name": "HW06 local (23120017)", "_postman_variable_scope": "environment",
            "values": [{"key": "baseUrl", "value": "http://localhost:3000", "type": "default", "enabled": True},
                       {"key": "studentId", "value": "23120017", "type": "default", "enabled": True}]}
     (OUT / "local.postman_environment.json").write_text(json.dumps(env, ensure_ascii=False, indent=2), encoding="utf-8")
     mock_coll = {
-        "info": {"_postman_id": "8a3f6c1e-hw06-mock-23120017", "name": "HW06 Mock Monitor — 23120017",
+        "info": {"_postman_id": "b8e87374-9db1-5a66-b529-8e81704d69a2", "name": "HW06 Mock Monitor — 23120017",
                  "description": "Bản tách riêng folder Mock của HW06 EShop API để chạy Postman Monitor (monitor chạy trên cloud, luôn chạy cả collection, "
                                 "không gọi được localhost). Sinh bởi scripts/build_collection.py.",
                  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
@@ -668,7 +668,7 @@ def main():
         "item": mock_items(),
     }
     (OUT / "HW06_Mock_Monitor.postman_collection.json").write_text(json.dumps(mock_coll, ensure_ascii=False, indent=2), encoding="utf-8")
-    menv = {"id": "b1c2d3e4-hw06-mock", "name": "HW06 mock (23120017)", "_postman_variable_scope": "environment",
+    menv = {"id": "834e0f82-312a-5366-b21e-3ed3723eefc2", "name": "HW06 mock (23120017)", "_postman_variable_scope": "environment",
             "values": [{"key": "mockUrl", "value": "https://DIEN-URL-MOCK.mock.pstmn.io", "type": "default", "enabled": True},
                        {"key": "mockToken", "value": "mock-token", "type": "default", "enabled": True},
                        {"key": "studentId", "value": "23120017", "type": "default", "enabled": True}]}

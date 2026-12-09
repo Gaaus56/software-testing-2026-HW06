@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "8a3f6c1e-hw06-mock-23120017",
+    "_postman_id": "b8e87374-9db1-5a66-b529-8e81704d69a2",
     "name": "HW06 Mock Monitor — 23120017",
     "description": "Bản tách riêng folder Mock của HW06 EShop API để chạy Postman Monitor (monitor chạy trên cloud, luôn chạy cả collection, không gọi được localhost). Sinh bởi scripts/build_collection.py.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"

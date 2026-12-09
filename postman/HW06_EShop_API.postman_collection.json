@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "8a3f6c1e-hw06-23120017",
+    "_postman_id": "b8345ace-d6e5-5a3a-8d6a-2a95a1dae9a1",
     "name": "HW06 EShop API — 23120017",
     "description": "HW06 API Testing (Trần Thanh An, 23120017). 3 API: A-FR02 Login, B-FR09 Coupon, C-FR16 Import. Sinh bởi scripts/build_collection.py từ testcases/*.md. Mọi request có header X-Student-Id (pre-request cấp collection).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
