@@ -1,0 +1,181 @@
+openapi: 3.0.3
+info:
+  title: EShop API (HW06 subset)
+  version: "0.1.0-gen"
+  description: >
+    AI-generated conversion of eshop-sut/api_specification.md (commit 85af3ba),
+    sections 1.1, 1.2, 5.1 and 6.3, covering the three API groups tested in HW06:
+    FR-02 Login, FR-09 Coupon, FR-16 Import products. Register (1.1) is included
+    because tests use it to create fresh accounts. Not yet audited.
+servers:
+  - url: http://localhost:3000
+tags:
+  - name: Auth
+  - name: Coupon
+  - name: Admin
+paths:
+  /api/register:
+    post:
+      tags: [Auth]
+      summary: Register an account (spec 1.1)
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              name: Nguyen Van A
+              email: test@domain.com
+              password: Password123!
+      responses:
+        '200':
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterResponse'
+              example:
+                message: User registered successfully
+                id: 1
+  /api/login:
+    post:
+      tags: [Auth]
+      summary: Log in (spec 1.2)
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: test@domain.com
+              password: Password123!
+      responses:
+        '200':
+          description: Returns a JWT token and user information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+  /api/apply-coupon:
+    post:
+      tags: [Coupon]
+      summary: Apply a coupon code (spec 5.1)
+      description: Computes the total after discount. Returns discount_amount and final_amount.
+      operationId: applyCoupon
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyCouponRequest'
+            example:
+              code: SAVE10
+              total_amount: 500000
+              user_id: 1
+      responses:
+        '200':
+          description: Discount computed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplyCouponResponse'
+  /api/admin/import-products:
+    post:
+      tags: [Admin]
+      summary: Import products from CSV converted to a JSON array (spec 6.3)
+      operationId: importProducts
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportProductsRequest'
+            example:
+              products:
+                - name: SP 1
+                  price: 10000
+                  description: Mô tả 1
+                  imageUrl: ""
+                  category_id: 1
+      responses:
+        '200':
+          description: Import finished
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    RegisterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+    RegisterResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        id:
+          type: integer
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          type: object
+    ApplyCouponRequest:
+      type: object
+      properties:
+        code:
+          type: string
+        total_amount:
+          type: integer
+        user_id:
+          type: integer
+    ApplyCouponResponse:
+      type: object
+      properties:
+        discount_amount:
+          type: integer
+        final_amount:
+          type: integer
+    ImportProductsRequest:
+      type: object
+      properties:
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductRow'
+    ProductRow:
+      type: object
+      properties:
+        name:
+          type: string
+        price:
+          type: integer
+        description:
+          type: string
+        imageUrl:
+          type: string
+        category_id:
+          type: integer
