@@ -1,0 +1,2432 @@
+{
+  "meta": {
+    "api": "FR-07 Giỏ hàng — POST /api/cart (đọc lại bằng GET /api/cart)",
+    "prefix": "X-FR07",
+    "student_id": "23120017",
+    "base_url": "http://localhost:3000",
+    "source": "api_specification.md mục 4 (4.1, 4.2); README FR-07 (FR-06 số lượng ≥ 1, FR-08 giá do backend tính); SEC-02, SEC-03, SEC-05; quy ước Cổng 1 trong spec_digest.md",
+    "endpoints": [
+      {
+        "method": "POST",
+        "path": "/api/cart"
+      },
+      {
+        "method": "GET",
+        "path": "/api/cart"
+      }
+    ],
+    "setup_endpoints": [
+      {
+        "method": "POST",
+        "path": "/api/register"
+      },
+      {
+        "method": "POST",
+        "path": "/api/login"
+      }
+    ],
+    "roles": {
+      "buyer": {
+        "register": {
+          "path": "/api/register",
+          "body": {
+            "name": "Cart buyer",
+            "email": "cart.buyer.{{ts}}@eshop.test",
+            "password": "Valid@123"
+          }
+        },
+        "login": {
+          "path": "/api/login",
+          "body": {
+            "email": "cart.buyer.{{ts}}@eshop.test",
+            "password": "Valid@123"
+          },
+          "token_field": "token"
+        }
+      },
+      "other": {
+        "register": {
+          "path": "/api/register",
+          "body": {
+            "name": "Cart other",
+            "email": "cart.other.{{ts}}@eshop.test",
+            "password": "Valid@123"
+          }
+        },
+        "login": {
+          "path": "/api/login",
+          "body": {
+            "email": "cart.other.{{ts}}@eshop.test",
+            "password": "Valid@123"
+          },
+          "token_field": "token"
+        }
+      },
+      "buyer2": {
+        "login": {
+          "path": "/api/login",
+          "body": {
+            "email": "cart.buyer.{{ts}}@eshop.test",
+            "password": "Valid@123"
+          },
+          "token_field": "token"
+        }
+      }
+    },
+    "params": [
+      {
+        "name": "id",
+        "classes": [
+          "V-id-exist",
+          "I-id-missing",
+          "I-id-notexist",
+          "I-id-zero",
+          "I-id-negative",
+          "I-id-string",
+          "I-id-null",
+          "I-id-decimal"
+        ]
+      },
+      {
+        "name": "quantity",
+        "classes": [
+          "V-qty-min",
+          "V-qty-typical",
+          "I-qty-zero",
+          "I-qty-negative",
+          "I-qty-decimal",
+          "I-qty-string",
+          "I-qty-null",
+          "I-qty-missing"
+        ]
+      },
+      {
+        "name": "price (client)",
+        "classes": [
+          "V-client-price-match",
+          "I-client-price-tamper",
+          "I-client-price-negative"
+        ]
+      },
+      {
+        "name": "body",
+        "classes": [
+          "V-body-json",
+          "I-body-malformed",
+          "I-body-empty",
+          "I-ctype-wrong"
+        ]
+      },
+      {
+        "name": "name",
+        "classes": [
+          "V-name-unicode"
+        ]
+      }
+    ],
+    "transitions": [
+      {
+        "id": "T-init-empty",
+        "desc": "user mới → giỏ rỗng"
+      },
+      {
+        "id": "T-add-new",
+        "desc": "rỗng → 1 dòng đúng id, quantity"
+      },
+      {
+        "id": "T-add-same-merge",
+        "desc": "thêm lại cùng id → 1 dòng, quantity cộng dồn (FR-07)"
+      },
+      {
+        "id": "T-add-other",
+        "desc": "thêm id khác → thêm dòng"
+      },
+      {
+        "id": "T-reject-unchanged",
+        "desc": "request bị từ chối → giỏ không đổi"
+      },
+      {
+        "id": "T-merge-repeat",
+        "desc": "thêm cùng id nhiều lần → vẫn 1 dòng, quantity = tổng"
+      }
+    ],
+    "sec_applicable": [
+      "SEC-02",
+      "SEC-03",
+      "SEC-05"
+    ],
+    "schemas": [
+      "CART",
+      "ADD_OK",
+      "ERROR"
+    ],
+    "schema_defs": {
+      "CART": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "id",
+            "quantity"
+          ],
+          "properties": {
+            "id": {
+              "type": "number"
+            },
+            "quantity": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      },
+      "ADD_OK": {
+        "type": "object"
+      },
+      "ERROR": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "tcs": [
+    {
+      "id": "X-FR07-D-01",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "V-id-exist",
+        "V-qty-typical",
+        "V-body-json",
+        "V-client-price-match"
+      ],
+      "title": "Thêm sản phẩm hợp lệ (id 1, quantity 2)",
+      "basis": "API 4.2 body mẫu; Cổng 1: thêm thành công → 200",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 2
+          }
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "schema": "ADD_OK"
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-02",
+      "group": "Domain",
+      "technique": "BVA",
+      "covers": [
+        "V-qty-min"
+      ],
+      "title": "quantity = 1 (biên dưới hợp lệ)",
+      "basis": "FR-06: số nguyên dương, tối thiểu 1; Cổng 1 → 200",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          }
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "schema": "ADD_OK"
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-03",
+      "group": "Domain",
+      "technique": "BVA",
+      "covers": [
+        "I-qty-zero"
+      ],
+      "title": "quantity = 0 (min−1)",
+      "basis": "FR-06 tối thiểu 1; Cổng 1: quantity ≤ 0 → 400",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 0
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-04",
+      "group": "Domain",
+      "technique": "BVA",
+      "covers": [
+        "I-qty-negative"
+      ],
+      "title": "quantity = −1",
+      "basis": "FR-06; Cổng 1: quantity ≤ 0 → 400",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": -1
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-05",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "I-qty-decimal"
+      ],
+      "title": "quantity = 1.5 (không nguyên)",
+      "basis": "FR-06: số nguyên; Quy ước Cổng 1: đầu vào sai → 400 (O2), body ERROR, không lộ lỗi (O3)",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1.5
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-06",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "I-qty-string"
+      ],
+      "title": "quantity = \"2\" (chuỗi số)",
+      "basis": "API 4.2 quantity là số; Quy ước Cổng 1: đầu vào sai → 400 (O2), body ERROR, không lộ lỗi (O3)",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": "2"
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-07",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "I-qty-string"
+      ],
+      "title": "quantity = \"abc\"",
+      "basis": "API 4.2; Quy ước Cổng 1: đầu vào sai → 400 (O2), body ERROR, không lộ lỗi (O3)",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": "abc"
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-08",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "I-qty-null"
+      ],
+      "title": "quantity = null",
+      "basis": "API 4.2; Quy ước Cổng 1: đầu vào sai → 400 (O2), body ERROR, không lộ lỗi (O3)",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": null
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-09",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "I-qty-missing"
+      ],
+      "title": "Thiếu quantity",
+      "basis": "API 4.2 body có quantity; G6: không tự mặc định → 400",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-10",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "I-id-missing"
+      ],
+      "title": "Thiếu id",
+      "basis": "API 4.2; Quy ước Cổng 1: đầu vào sai → 400 (O2), body ERROR, không lộ lỗi (O3)",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-11",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "I-id-notexist"
+      ],
+      "title": "id = 99999 (sản phẩm không tồn tại)",
+      "basis": "Cổng 1: sản phẩm không tồn tại → 400",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 99999,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-12",
+      "group": "Domain",
+      "technique": "BVA",
+      "covers": [
+        "I-id-zero"
+      ],
+      "title": "id = 0",
+      "basis": "Cổng 1: sản phẩm không tồn tại / sai → 400",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 0,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-13",
+      "group": "Domain",
+      "technique": "BVA",
+      "covers": [
+        "I-id-negative"
+      ],
+      "title": "id = −1",
+      "basis": "Cổng 1 → 400",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": -1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-14",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "I-id-string"
+      ],
+      "title": "id = \"abc\"",
+      "basis": "Cổng 1: sai kiểu → 400",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": "abc",
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-15",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "I-id-null"
+      ],
+      "title": "id = null",
+      "basis": "Cổng 1: sai kiểu → 400",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": null,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-16",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "I-id-decimal"
+      ],
+      "title": "id = 1.5",
+      "basis": "Cổng 1: sai kiểu → 400",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1.5,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-17",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "I-body-malformed"
+      ],
+      "title": "JSON hỏng",
+      "basis": "O2/O3: JSON hỏng → 400, không 500",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": "{\"id\": 1, \"quantity\": 2"
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-18",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "I-body-empty"
+      ],
+      "title": "Body rỗng {}",
+      "basis": "Cổng 1: thiếu trường → 400",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {}
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-19",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "I-ctype-wrong"
+      ],
+      "title": "Content-Type: text/plain",
+      "basis": "G8 (AI đề xuất): Content-Type sai → lớp 4xx",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          },
+          "headers": {
+            "Content-Type": "text/plain"
+          }
+        }
+      ],
+      "expect": {
+        "status": "4xx",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "expect_text": "Từ chối ở lớp 4xx (đặc tả không nêu mã cụ thể)",
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-20",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "V-name-unicode",
+        "V-id-exist"
+      ],
+      "title": "Tên tiếng Việt có dấu",
+      "basis": "API 4.2 name là chuỗi; Cổng 1 → 200",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 2,
+            "name": "Điện thoại Samsung ưu đãi Tết",
+            "price": 28000000,
+            "quantity": 1
+          }
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "schema": "ADD_OK"
+      },
+      "label": "INCOMPLETE",
+      "audit_reason": "Oracle chỉ kiểm status; thiếu đọc lại giỏ để xác nhận dòng Unicode được thêm. [AI đề xuất, người duyệt đồng ý]",
+      "fix_id": "X-FR07-D-20r"
+    },
+    {
+      "id": "X-FR07-D-20r",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "V-name-unicode",
+        "V-id-exist"
+      ],
+      "title": "Tên tiếng Việt có dấu → GET thấy đúng 1 dòng id 2 (bản sửa)",
+      "basis": "API 4.2 name là chuỗi; Cổng 1 → 200",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 2,
+            "name": "Điện thoại Samsung ưu đãi Tết",
+            "price": 28000000,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 1,
+          "0.id": 2
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-D-21",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "I-client-price-tamper"
+      ],
+      "title": "price = 1 (sai giá catalog) vẫn nhận nhưng giá không dùng",
+      "basis": "Cổng 1: giá trong giỏ là giá hệ thống, không lấy từ client → request vẫn 200",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 1,
+            "quantity": 1
+          }
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "schema": "ADD_OK"
+      },
+      "label": "INVALID",
+      "audit_reason": "Chỉ kiểm 200, không phát hiện được giá sai; trùng mục đích với S-11 (có đọc lại). [AI đề xuất, người duyệt đồng ý]"
+    },
+    {
+      "id": "X-FR07-D-22",
+      "group": "Domain",
+      "technique": "EP",
+      "covers": [
+        "I-client-price-negative"
+      ],
+      "title": "price = −100 → giỏ vẫn giá catalog",
+      "basis": "Cổng 1: giá trong giỏ là giá hệ thống (id 1 = 30000000)",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": -100,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "0.price": 30000000
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-S-01",
+      "group": "State",
+      "technique": "State transition",
+      "covers": [
+        "T-init-empty"
+      ],
+      "title": "User mới: giỏ rỗng",
+      "basis": "API 4.1; trạng thái khởi đầu",
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 0
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-S-02",
+      "group": "State",
+      "technique": "State transition",
+      "covers": [
+        "T-add-new"
+      ],
+      "title": "Thêm 1 sản phẩm → GET thấy 1 dòng đúng id, quantity",
+      "basis": "API 4.2 + Cổng 1",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 2
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 1,
+          "0.id": 1,
+          "0.quantity": 2
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-S-03",
+      "group": "State",
+      "technique": "State transition",
+      "covers": [
+        "T-add-same-merge"
+      ],
+      "title": "Thêm id 1 (2) rồi id 1 (3) → 1 dòng quantity 5",
+      "basis": "FR-07: tăng số lượng, không tạo dòng mới",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 2
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 3
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 1,
+          "0.quantity": 5
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-S-04",
+      "group": "State",
+      "technique": "State transition",
+      "covers": [
+        "T-merge-repeat"
+      ],
+      "title": "Thêm id 1 ba lần (1) → 1 dòng quantity 3",
+      "basis": "FR-07",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 1,
+          "0.quantity": 3
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-S-05",
+      "group": "State",
+      "technique": "State transition",
+      "covers": [
+        "T-add-other"
+      ],
+      "title": "Thêm id 1 rồi id 2 → 2 dòng",
+      "basis": "API 4.2 + FR-07",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 2,
+            "name": "Samsung Galaxy S24 Ultra",
+            "price": 28000000,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 2
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-S-06",
+      "group": "State",
+      "technique": "State transition",
+      "covers": [
+        "T-reject-unchanged",
+        "I-qty-zero"
+      ],
+      "title": "quantity 0 bị từ chối → giỏ giữ quantity 2",
+      "basis": "Cổng 1: 400, giỏ không đổi",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 2
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 0
+          },
+          "expect_status": 400
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 1,
+          "0.quantity": 2
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-S-07",
+      "group": "State",
+      "technique": "State transition",
+      "covers": [
+        "T-reject-unchanged",
+        "I-id-notexist"
+      ],
+      "title": "id không tồn tại bị từ chối → không thêm dòng",
+      "basis": "Cổng 1: 400, giỏ không đổi",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 2
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 99999,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          },
+          "expect_status": 400
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 1
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-S-08",
+      "group": "State",
+      "technique": "State transition",
+      "covers": [
+        "T-reject-unchanged",
+        "I-qty-negative"
+      ],
+      "title": "quantity −1 không trừ được số lượng",
+      "basis": "Cổng 1: 400, giỏ không đổi",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 2
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": -1
+          },
+          "expect_status": 400
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 1,
+          "0.quantity": 2
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-S-09",
+      "group": "State",
+      "technique": "State transition",
+      "covers": [
+        "T-reject-unchanged",
+        "I-body-malformed"
+      ],
+      "title": "JSON hỏng → giỏ vẫn rỗng",
+      "basis": "Cổng 1: 400, giỏ không đổi",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": "{\"id\": 1,",
+          "expect_status": 400
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 0
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-S-10",
+      "group": "State",
+      "technique": "State transition",
+      "covers": [
+        "T-reject-unchanged",
+        "SEC-02"
+      ],
+      "title": "POST không token → giỏ chủ tài khoản vẫn rỗng",
+      "basis": "SEC-02 401; giỏ không đổi",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "none",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 2
+          },
+          "expect_status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 0
+        }
+      },
+      "needs": [
+        "buyer"
+      ],
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-S-11",
+      "group": "State",
+      "technique": "State transition",
+      "covers": [
+        "I-client-price-tamper",
+        "T-add-new"
+      ],
+      "title": "Gửi price = 1 → GET thấy giá catalog 30000000",
+      "basis": "Cổng 1: giá là giá hệ thống",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 1,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "0.price": 30000000
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-S-12",
+      "group": "State",
+      "technique": "State transition",
+      "covers": [
+        "T-add-same-merge",
+        "I-client-price-tamper"
+      ],
+      "title": "Gộp dòng với giá khác nhau: giữ giá catalog, quantity 3",
+      "basis": "FR-07 gộp dòng + Cổng 1 giá hệ thống (id 2 = 28000000)",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 2,
+            "name": "Samsung Galaxy S24 Ultra",
+            "price": 28000000,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 2,
+            "name": "Samsung Galaxy S24 Ultra",
+            "price": 1,
+            "quantity": 2
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 1,
+          "0.quantity": 3,
+          "0.price": 28000000
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SEC-01",
+      "group": "Security",
+      "technique": "Auth",
+      "covers": [
+        "SEC-02"
+      ],
+      "title": "POST không token",
+      "basis": "Mục 4 Bearer; SEC-02; Cổng 1 → 401",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "none",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 2
+          }
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "schema": "ERROR"
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SEC-02",
+      "group": "Security",
+      "technique": "Auth",
+      "covers": [
+        "SEC-02"
+      ],
+      "title": "POST token sai dạng abc.def.ghi",
+      "basis": "SEC-02 → 401",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "bad",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 2
+          }
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "schema": "ERROR"
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SEC-03",
+      "group": "Security",
+      "technique": "Auth",
+      "covers": [
+        "SEC-02"
+      ],
+      "title": "POST 'Bearer ' rỗng",
+      "basis": "SEC-02 → 401",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "none",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 2
+          },
+          "headers": {
+            "Authorization": "Bearer "
+          }
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "schema": "ERROR"
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SEC-04",
+      "group": "Security",
+      "technique": "Auth",
+      "covers": [
+        "SEC-02"
+      ],
+      "title": "Token hợp lệ nhưng thiếu tiền tố Bearer",
+      "basis": "Mục 4: header dạng Bearer <token>; SEC-02 → 401",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "none",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 2
+          },
+          "headers": {
+            "Authorization": "{{tok_buyer}}"
+          }
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "schema": "ERROR"
+      },
+      "needs": [
+        "buyer"
+      ],
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SEC-05",
+      "group": "Security",
+      "technique": "Auth",
+      "covers": [
+        "SEC-02"
+      ],
+      "title": "Token bị sửa chữ ký",
+      "basis": "SEC-02: token phải hợp lệ → 401",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "none",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 2
+          },
+          "headers": {
+            "Authorization": "Bearer {{tok_buyer}}x"
+          }
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "schema": "ERROR"
+      },
+      "needs": [
+        "buyer"
+      ],
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SEC-06",
+      "group": "Security",
+      "technique": "Auth",
+      "covers": [
+        "SEC-02"
+      ],
+      "title": "GET không token",
+      "basis": "SEC-02 → 401",
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "none"
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "schema": "ERROR"
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SEC-07",
+      "group": "Security",
+      "technique": "Auth",
+      "covers": [
+        "SEC-02"
+      ],
+      "title": "GET token sai",
+      "basis": "SEC-02 → 401",
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "bad"
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "schema": "ERROR"
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SEC-08",
+      "group": "Security",
+      "technique": "IDOR",
+      "covers": [
+        "SEC-03"
+      ],
+      "title": "Giỏ của buyer không hiện với other",
+      "basis": "Cổng 1: giỏ user này không thấy từ user khác",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 2
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "other"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 0
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SEC-09",
+      "group": "Security",
+      "technique": "IDOR",
+      "covers": [
+        "SEC-03"
+      ],
+      "title": "Hai user thêm khác nhau: buyer chỉ thấy dòng của mình",
+      "basis": "Cổng 1: giỏ tách theo chủ token",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "other",
+          "body": {
+            "id": 2,
+            "name": "Samsung Galaxy S24 Ultra",
+            "price": 28000000,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 1,
+          "0.id": 1
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SEC-10",
+      "group": "Security",
+      "technique": "Mass assignment",
+      "covers": [
+        "SEC-03"
+      ],
+      "title": "Gửi kèm user_id = 1 → vẫn ghi vào giỏ của chủ token",
+      "basis": "G11: trường thừa bỏ qua, chủ sở hữu lấy từ token",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1,
+            "user_id": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 1
+        },
+        "not_has": [
+          "0.user_id"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SEC-11",
+      "group": "Security",
+      "technique": "SQL injection",
+      "covers": [
+        "SEC-05"
+      ],
+      "title": "SQLi ở id: \"1 OR 1=1\"",
+      "basis": "SEC-05; Cổng 1: sai kiểu → 400",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": "1 OR 1=1",
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SEC-12",
+      "group": "Security",
+      "technique": "SQL injection",
+      "covers": [
+        "SEC-05"
+      ],
+      "title": "SQLi ở id: \"1; DROP TABLE products;--\"",
+      "basis": "SEC-05; Cổng 1 → 400",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": "1; DROP TABLE products;--",
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SEC-13",
+      "group": "Security",
+      "technique": "SQL injection",
+      "covers": [
+        "SEC-05"
+      ],
+      "title": "SQLi ở name (id hợp lệ) không gây lỗi SQL",
+      "basis": "SEC-05; name không dùng làm dữ liệu tin cậy → 200",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "' OR '1'='1",
+            "price": 30000000,
+            "quantity": 1
+          }
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "schema": "ADD_OK",
+        "not_contains_text": [
+          "SQLITE",
+          "stack",
+          "node_modules",
+          "at Object"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SEC-14",
+      "group": "Security",
+      "technique": "Data exposure",
+      "covers": [],
+      "title": "GET giỏ không lộ password / token",
+      "basis": "O3; không lộ dữ liệu nhạy cảm",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "not_contains_text": [
+          "password",
+          "Valid@123",
+          "token"
+        ]
+      },
+      "label": "VALID",
+      "audit_reason": "VALID; bỏ mã SEC-03 khỏi covers vì kiểm lộ dữ liệu không phải SEC-03. [AI đề xuất, người duyệt đồng ý]"
+    },
+    {
+      "id": "X-FR07-SEC-15",
+      "group": "Security",
+      "technique": "Error handling",
+      "covers": [
+        "SEC-05"
+      ],
+      "title": "Lỗi JSON không lộ stack trace",
+      "basis": "O3: không lộ stack, đường dẫn, không 500",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": "{\"id\": 1, \"quantity\": }"
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "not_contains_text": [
+          "SyntaxError",
+          "node_modules",
+          "at JSON.parse"
+        ]
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SC-01",
+      "group": "Schema",
+      "technique": "JSON Schema",
+      "covers": [
+        "CART"
+      ],
+      "title": "GET giỏ rỗng khớp CART",
+      "basis": "G9: GET trả mảng dòng",
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "schema": "CART",
+        "types": {
+          "length": "number"
+        }
+      },
+      "label": "INVALID",
+      "audit_reason": "Trùng chuỗi request với S-01 (GET giỏ rỗng); lớp CART đã được bản sửa SC-02r/SC-06r phủ. [AI đề xuất, người duyệt đồng ý]"
+    },
+    {
+      "id": "X-FR07-SC-02",
+      "group": "Schema",
+      "technique": "JSON Schema",
+      "covers": [
+        "CART"
+      ],
+      "title": "GET sau khi thêm khớp CART",
+      "basis": "G9: mỗi dòng có id, quantity nguyên ≥ 1",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 3,
+            "name": "MacBook Pro M3",
+            "price": 45000000,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "schema": "CART"
+      },
+      "label": "INCOMPLETE",
+      "audit_reason": "Schema CART chỉ ràng buộc id, quantity; cần kiểm đủ các trường dòng giỏ id, name, price, quantity. [Người duyệt quyết]",
+      "fix_id": "X-FR07-SC-02r"
+    },
+    {
+      "id": "X-FR07-SC-02r",
+      "group": "Schema",
+      "technique": "JSON Schema",
+      "covers": [
+        "CART"
+      ],
+      "title": "GET sau khi thêm khớp CART — kiểm id, name, price, quantity (bản sửa)",
+      "basis": "G9 + API 4.2 (dòng giỏ gồm id, name, price, quantity) + Cổng 2",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 3,
+            "name": "MacBook Pro M3",
+            "price": 45000000,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "has": [
+          "0.id",
+          "0.name",
+          "0.price",
+          "0.quantity"
+        ],
+        "types": {
+          "0.id": "number",
+          "0.name": "string",
+          "0.price": "number",
+          "0.quantity": "number"
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SC-03",
+      "group": "Schema",
+      "technique": "JSON Schema",
+      "covers": [
+        "ADD_OK"
+      ],
+      "title": "POST thành công trả object",
+      "basis": "G1: 200; đặc tả không nêu trường → chỉ kiểm object",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 4,
+            "name": "Tai nghe AirPods Pro 2",
+            "price": 6000000,
+            "quantity": 1
+          }
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "schema": "ADD_OK"
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SC-04",
+      "group": "Schema",
+      "technique": "JSON Schema",
+      "covers": [
+        "ERROR"
+      ],
+      "title": "400 khớp ERROR",
+      "basis": "G10: lỗi {error: string}",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 2,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 0
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR"
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SC-05",
+      "group": "Schema",
+      "technique": "JSON Schema",
+      "covers": [
+        "ERROR"
+      ],
+      "title": "401 khớp ERROR",
+      "basis": "G10 + SEC-02",
+      "steps": [
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "none",
+          "headers": {
+            "Authorization": "Bearer null"
+          }
+        }
+      ],
+      "expect": {
+        "status": 401,
+        "schema": "ERROR"
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-SC-06",
+      "group": "Schema",
+      "technique": "JSON Schema",
+      "covers": [
+        "CART"
+      ],
+      "title": "Kiểu trường của dòng: id, quantity, price là number",
+      "basis": "G9 + Cổng 1 giá hệ thống",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 4,
+            "name": "Tai nghe AirPods Pro 2",
+            "price": 6000000,
+            "quantity": 2
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "types": {
+          "0.id": "number",
+          "0.quantity": "number",
+          "0.price": "number"
+        }
+      },
+      "label": "INCOMPLETE",
+      "audit_reason": "Thiếu trường name; bản sửa chỉ kiểm id, name, price, quantity. [Người duyệt quyết]",
+      "fix_id": "X-FR07-SC-06r"
+    },
+    {
+      "id": "X-FR07-SC-06r",
+      "group": "Schema",
+      "technique": "JSON Schema",
+      "covers": [
+        "CART"
+      ],
+      "title": "Kiểu trường của dòng: id, quantity, price là number — kiểm id, name, price, quantity (bản sửa)",
+      "basis": "G9 + API 4.2 (dòng giỏ gồm id, name, price, quantity) + Cổng 2",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 4,
+            "name": "Tai nghe AirPods Pro 2",
+            "price": 6000000,
+            "quantity": 2
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "has": [
+          "0.id",
+          "0.name",
+          "0.price",
+          "0.quantity"
+        ],
+        "types": {
+          "0.id": "number",
+          "0.name": "string",
+          "0.price": "number",
+          "0.quantity": "number"
+        }
+      },
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-E-01",
+      "group": "Extend",
+      "technique": "State × Security",
+      "covers": [],
+      "title": "Buyer và other cùng thêm id 1: không gộp chéo giỏ",
+      "basis": "FR-07 gộp dòng + Cổng 1: giỏ user này không thấy từ user khác",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 2
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "other",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 3
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 1,
+          "0.quantity": 2
+        }
+      },
+      "why_missed": "Prompt tách lượt State và Security nên không lượt nào kết hợp gộp dòng (State) với cô lập giỏ (Security)",
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-E-02",
+      "group": "Extend",
+      "technique": "State",
+      "covers": [],
+      "title": "Giỏ gắn với user: token đăng nhập lần 2 vẫn thấy giỏ",
+      "basis": "Cổng 1: giỏ thuộc user (chủ token), không thuộc phiên",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer2"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 1,
+          "0.id": 1
+        }
+      },
+      "why_missed": "Máy trạng thái trong spec digest chỉ mô tả giỏ, không mô tả phiên đăng nhập; model coi mỗi vai trò = một token",
+      "label": "VALID",
+      "needs": [
+        "buyer"
+      ]
+    },
+    {
+      "id": "X-FR07-E-03",
+      "group": "Extend",
+      "technique": "Mass assignment / giá",
+      "covers": [],
+      "title": "Không gửi price → giỏ có giá catalog 30000000",
+      "basis": "Cổng 1: giá trong giỏ là giá sản phẩm trong hệ thống",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": 1,
+            "quantity": 1
+          },
+          "expect_status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "0.price": 30000000
+        }
+      },
+      "why_missed": "Model bám body mẫu 4.2 (luôn có price) nên chỉ thử giá sai, không thử thiếu giá",
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-E-04",
+      "group": "Extend",
+      "technique": "EP (sai kiểu body)",
+      "covers": [],
+      "title": "Body là mảng [ {...} ] → 400, giỏ vẫn rỗng",
+      "basis": "Cổng 1: sai kiểu → 400, giỏ không đổi",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": "[{\"id\": 1, \"quantity\": 1}]",
+          "expect_status": 400
+        },
+        {
+          "method": "GET",
+          "path": "/api/cart",
+          "auth": "buyer"
+        }
+      ],
+      "expect": {
+        "status": 200,
+        "equals": {
+          "length": 0
+        }
+      },
+      "why_missed": "Checklist Domain chỉ nêu sai kiểu theo từng trường, không nêu sai kiểu của cả body",
+      "label": "VALID"
+    },
+    {
+      "id": "X-FR07-E-05",
+      "group": "Extend",
+      "technique": "EP (sai kiểu tinh vi)",
+      "covers": [],
+      "title": "id = \"1\" (chuỗi số) → 400",
+      "basis": "API 4.2 id là số; Cổng 1: sai kiểu → 400",
+      "steps": [
+        {
+          "method": "POST",
+          "path": "/api/cart",
+          "auth": "buyer",
+          "body": {
+            "id": "1",
+            "name": "iPhone 15 Pro Max",
+            "price": 30000000,
+            "quantity": 1
+          }
+        }
+      ],
+      "expect": {
+        "status": 400,
+        "schema": "ERROR"
+      },
+      "why_missed": "Model chọn chuỗi rõ sai ('abc'); chuỗi số dễ bị ép kiểu ngầm nên bị bỏ sót",
+      "label": "VALID"
+    }
+  ]
+}
