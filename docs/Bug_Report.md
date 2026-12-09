@@ -24,33 +24,33 @@ Quy ước nhóm (README nhóm 8.4): bug **đã có issue** thì **bình luận 
 | DD-FR02 (data file, 9 iteration) | 9 | 7 | 2 | 2 | 0 |
 | **Tổng** | **166** | **100** | **66** | **66** | **0** |
 
-66 lần Fail quy về **17 bug**: **5 bug mới** (tạo issue) và **12 bug đã có issue** (bình luận HW06).
+66 lần Fail quy về **17 bug**: **5 bug mới** (issue #133–#137, tạo 09/12/2026) và **12 bug đã có issue** (bình luận HW06 kèm ảnh vào #90, #91, #96–#99, #102, #103, #107–#109, #121).
 
 | Bug | API | Tóm tắt | Severity | Issue | Số TC Fail |
 |---|---|---|---|---|---|
 | BUG-01 | FR-02 | Response đăng nhập trả `password` dạng rõ và trường nội bộ (`reset_token`, `login_attempts`, `locked_until`) | High | #121 (bình luận) | 10 |
 | BUG-02 | FR-02 | Mỗi lần sai cộng 2: khóa từ lần sai thứ 2, lần 3 đúng vẫn 403 | High | #90 (bình luận) | 3 |
 | BUG-03 | FR-02 | Khóa 180 s thay vì 30 s | Medium | #91 (bình luận) | 2 |
-| **BUG-04** | FR-02 | **Mới.** Lộ tài khoản có thật qua thông báo khóa (403) trong khi email không tồn tại luôn 401 | Medium | **Mới** | 1 |
-| **BUG-05** | FR-02 | **Mới.** JSON hỏng / `form-urlencoded` trả trang HTML có stack trace, đường dẫn tệp (`form-urlencoded` → 500) | Medium | **Mới** | 2 |
+| **BUG-04** | FR-02 | **Mới.** Lộ tài khoản có thật qua thông báo khóa (403) trong khi email không tồn tại luôn 401 | Medium | **#133** (mới) | 1 |
+| **BUG-05** | FR-02 | **Mới.** JSON hỏng / `form-urlencoded` trả trang HTML có stack trace, đường dẫn tệp (`form-urlencoded` → 500) | Medium | **#134** (mới) | 2 |
 | BUG-06 | FR-09 | Công thức `percent` sai: tiền giảm âm, thành tiền gấp 10 lần | High | #96 (bình luận) | 9 |
 | BUG-07 | FR-09 | C3 dùng `>` thay `>=`: tổng đúng bằng ngưỡng bị từ chối | Medium | #97 (bình luận) | 4 |
 | BUG-08 | FR-09 | `apply-coupon` không kiểm JWT (không token, token sai, token của user đã xóa vẫn 200) | Critical | #98 (bình luận) | 3 |
 | BUG-09 | FR-09 | C5 lấy `user_id` từ body (IDOR) | Critical | #99 (bình luận) | 2 |
-| **BUG-10** | FR-09 | **Mới.** `coupon-usage` ghi lượt cho mã không tồn tại, mã đã xóa, thiếu `coupon_id`, đã hết lượt | High | **Mới** | 4 |
+| **BUG-10** | FR-09 | **Mới.** `coupon-usage` ghi lượt cho mã không tồn tại, mã đã xóa, thiếu `coupon_id`, đã hết lượt | High | **#135** (mới) | 4 |
 | BUG-11 | FR-16 | Không rollback | High | #102 (bình luận) | 6 |
 | BUG-12 | FR-16 | Không kiểm `price` (0, âm, chữ, thiếu, null); `errors` không nêu lý do | High | #103 (bình luận) | 7 |
 | BUG-13 | FR-16 | User thường import được (không kiểm `role`) | Critical | #107 (bình luận) | 2 |
 | BUG-14 | FR-16 | `category_id` không kiểm (999, thiếu, chuỗi, 0, đã xóa): `category_id \|\| 1` | Medium | #108 (bình luận) | 6 |
 | BUG-15 | FR-16 | Tên 256 ký tự được nhận | Low | #109 (bình luận) | 1 |
-| **BUG-16** | FR-16 | **Mới.** Phần tử `null` trong `products` → 500 có stack trace, dòng trước vẫn được thêm | Medium | **Mới** | 1 |
-| **BUG-17** | FR-16, FR-09 | **Mới.** Token sai / bị sửa trả 403 `Forbidden` thay vì 401 | Low | **Mới** | 3 |
+| **BUG-16** | FR-16 | **Mới.** Phần tử `null` trong `products` → 500 có stack trace, dòng trước vẫn được thêm | Medium | **#136** (mới) | 1 |
+| **BUG-17** | FR-16, FR-09 | **Mới.** Token sai / bị sửa trả 403 `Forbidden` thay vì 401 | Low | **#137** (mới) | 3 |
 
 Severity của bug cũ giữ theo issue gốc. Severity bug mới chọn theo cây câu hỏi ở README nhóm 4.3.
 
 ## 3. Bug mới (tạo issue)
 
-### BUG-04 — Lộ tài khoản có thật qua thông báo khóa
+### BUG-04 (#133) — Lộ tài khoản có thật qua thông báo khóa
 
 | Mục | Nội dung |
 |---|---|
@@ -62,7 +62,7 @@ Severity của bug cũ giữ theo issue gốc. Severity bug mới chọn theo c�
 | Severity | Medium (vi phạm quy tắc nghiệp vụ của FR-02, lộ thông tin tồn tại tài khoản) |
 | Label | `severity: medium`, `pool: A`, `platform: api`, `technique: security`, `technique: state`, `hw: HW06` |
 
-### BUG-05 — Body sai dạng trả trang lỗi HTML có stack trace
+### BUG-05 (#134) — Body sai dạng trả trang lỗi HTML có stack trace
 
 | Mục | Nội dung |
 |---|---|
@@ -73,7 +73,7 @@ Severity của bug cũ giữ theo issue gốc. Severity bug mới chọn theo c�
 | Label | `severity: medium`, `pool: A`, `platform: api`, `technique: security`, `technique: EP`, `hw: HW06`, `ai: missed` (E-07 do sinh viên thêm) |
 | Liên quan | #124 (FR-01), #126 (FR-07), #132 (FR-18): cùng dạng, khác endpoint |
 
-### BUG-10 — `coupon-usage` ghi lượt dùng không hợp lệ
+### BUG-10 (#135) — `coupon-usage` ghi lượt dùng không hợp lệ
 
 | Mục | Nội dung |
 |---|---|
@@ -83,7 +83,7 @@ Severity của bug cũ giữ theo issue gốc. Severity bug mới chọn theo c�
 | Severity | High (hệ thống nhận dữ liệu sai; bảng lượt dùng bị làm bẩn, ảnh hưởng C5) |
 | Label | `severity: high`, `pool: B`, `platform: api`, `technique: security`, `technique: state`, `hw: HW06`, `ai: missed` |
 
-### BUG-16 — Phần tử `null` trong mảng làm sập import
+### BUG-16 (#136) — Phần tử `null` trong mảng làm sập import
 
 | Mục | Nội dung |
 |---|---|
@@ -95,7 +95,7 @@ Severity của bug cũ giữ theo issue gốc. Severity bug mới chọn theo c�
 | Label | `severity: medium`, `pool: C`, `platform: api`, `technique: EP`, `technique: security`, `hw: HW06`, `ai: missed` |
 | Liên quan | #102 (không rollback) |
 
-### BUG-17 — Token sai trả 403 thay vì 401
+### BUG-17 (#137) — Token sai trả 403 thay vì 401
 
 | Mục | Nội dung |
 |---|---|
@@ -151,4 +151,9 @@ Một số TC State của FR-02 (S-02, S-06r, S-08, S-11) cũng Fail assertion S
 
 ## 6. Bằng chứng
 
-Ảnh cho từng issue / bình luận lưu ở `evidence/bugs/` (chụp dòng Fail trong Newman HTML report hoặc request / response trong Postman). Ảnh trang Issues lọc `label:"hw: HW06"` của người báo: `evidence/bugs/issues_hw06.png`.
+Ảnh cho từng issue / bình luận: `evidence/bugs/BUG-xx_<TC>.png` (17 ảnh), chụp khối request của TC trong Newman HTML report (tab Total Requests, đã mở hết các phần, ẩn bảng header cho gọn):
+
+- FR-02, FR-09 (BUG-01…10): request, response và bảng test / test failures đúng như trong `reports/newman_A-FR02.html`, `reports/newman_B-FR09.html`.
+- FR-16 (BUG-11…17): trong `reports/newman_C-FR16.html`, phần request / response của mỗi TC bị ghi đè bằng request đếm DB `GET /api/products` (gọi trong test script). Ảnh giữ phần Test information / Test failures của Newman, và thêm khối viền cam **"TÁI HIỆN"**: request import gửi lại vào backend vừa khởi động (09/12/2026 08:20), kèm status, body và số sản phẩm trước / sau.
+
+Ảnh trang Issues lọc `label:"hw: HW06"` của người báo: `evidence/bugs/issues_hw06.png`.
